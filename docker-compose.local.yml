@@ -172,5 +172,5 @@ services:
   mssql-exporter:
     container_name: local-mssql-exporter
     ports:
-      - "9399:9399"
+      - "4000:4000"
 

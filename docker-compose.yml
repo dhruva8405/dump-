@@ -203,16 +203,20 @@ services:
       DATA_SOURCE_NAME: "${MYSQL_DSN}"
 
   # ---------------------------------------------------------------
-  # MSSQL EXPORTER  v1.3.0
+  # MSSQL EXPORTER (Awaragi Node Exporter)
   # ---------------------------------------------------------------
   mssql-exporter:
-    image: danielqsj/mssql-exporter:v1.3.0
+    image: awaragi/prometheus-mssql-exporter:latest
     container_name: fortress-mssql-exporter
     restart: unless-stopped
     networks:
       - fortress
     environment:
-      SQL_SERVER_DSN: "${MSSQL_DSN}"
+      SERVER: "${MSSQL_SERVER}"
+      PORT: "${MSSQL_PORT:-1433}"
+      USERNAME: "${MSSQL_USER}"
+      PASSWORD: "${MSSQL_PASSWORD}"
+      DATABASE: "${MSSQL_DATABASE:-master}"
 
 
 # ==============================================================

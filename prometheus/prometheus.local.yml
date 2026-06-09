@@ -173,7 +173,7 @@ scrape_configs:
   - job_name: "mssql"
     scrape_interval: 15s
     static_configs:
-      - targets: ["local-mssql-exporter:9399"]
+      - targets: ["local-mssql-exporter:4000"]
         labels:
           env: "local-dev"
 
