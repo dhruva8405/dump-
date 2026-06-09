@@ -96,40 +96,10 @@ scrape_configs:
       module: [http_2xx]
     static_configs:
       - targets:
-        - https://www.pujanpujari.com/
-        - https://vasa.ac.in/
-        - https://vims.ac.in/
-        - https://vins.ac.in/
-        - https://vids.ac.in/
-        - https://vymak.ac.in/
-        - https://vymakallied.com/
-        - https://vymakphysio.com/
-        - https://vymakdegree.com/
-        - https://asthracare.com/
-        - https://teatribe.in/
-        - https://vil.ac.in/
-        - https://vydehiphysiotherapy.ac.in/
-        - https://dalvkotpharma.com/
-        - https://dwcare.in/
-        - https://sbskm.com/
-        - https://vip.ac.in/
-        - https://vindoos.com/
-        - https://dalvkot.com/
-        - https://vydehicancercenter.com/
-        - https://vydehiayurveda.com/
-        - https://vshhospital.com/
-        - https://civildiagnostics.com/
-        - https://edisonfilmacademy.com/
-        - https://janasurya.com/
-        - https://dalvkotbiofuels.com/
-        - http://dti.rocks/
-        - https://urologydoctor.in/
-        - https://roboticurology.in/
-        - https://savarproduction.com/
-        - https://dalvkotstudios.com/
-        - https://sitams.ac.in/
-        - https://dalvkotinfotech.com/
-        - http://sharanfoundation.com/
+        - https://app1.example.com
+        - https://app2.example.com
+        - https://app3.example.com
+
     relabel_configs:
       - source_labels: [__address__]
         target_label: __param_target
@@ -151,38 +121,10 @@ scrape_configs:
       module: [http_2xx]
     static_configs:
       - targets:
-        - https://www.pujanpujari.com/
-        - https://vasa.ac.in/
-        - https://vims.ac.in/
-        - https://vins.ac.in/
-        - https://vids.ac.in/
-        - https://vymak.ac.in/
-        - https://vymakallied.com/
-        - https://vymakphysio.com/
-        - https://vymakdegree.com/
-        - https://asthracare.com/
-        - https://teatribe.in/
-        - https://vil.ac.in/
-        - https://vydehiphysiotherapy.ac.in/
-        - https://dalvkotpharma.com/
-        - https://dwcare.in/
-        - https://sbskm.com/
-        - https://vip.ac.in/
-        - https://vindoos.com/
-        - https://dalvkot.com/
-        - https://vydehicancercenter.com/
-        - https://vydehiayurveda.com/
-        - https://vshhospital.com/
-        - https://civildiagnostics.com/
-        - https://edisonfilmacademy.com/
-        - https://janasurya.com/
-        - https://dalvkotbiofuels.com/
-        - https://urologydoctor.in/
-        - https://roboticurology.in/
-        - https://savarproduction.com/
-        - https://dalvkotstudios.com/
-        - https://sitams.ac.in/
-        - https://dalvkotinfotech.com/
+        - https://app1.example.com
+        - https://app2.example.com
+        - https://app3.example.com
+
     relabel_configs:
       - source_labels: [__address__]
         target_label: __param_target
