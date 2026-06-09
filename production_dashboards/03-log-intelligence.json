@@ -25,12 +25,12 @@
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
       "id": 1,
       "options": { "legend": { "calcs": ["sum"], "displayMode": "table", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
-      "title": "Log Volume by Level — $instance",
+      "title": "Log Volume by Level — $app_name ($instance)",
       "type": "timeseries",
       "targets": [
         {
           "datasource": { "type": "loki", "uid": "fortress-loki" },
-          "expr": "sum by(log_type) (count_over_time({host=\"$instance\"}[1m]))",
+          "expr": "sum by(log_type) (count_over_time({host=~\"$instance\", app_name=~\"$app_name\"}[1m]))",
           "legendFormat": "{{log_type}}",
           "refId": "A"
         }
@@ -55,12 +55,12 @@
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
       "id": 2,
       "options": { "legend": { "calcs": ["mean","max","last"], "displayMode": "table", "placement": "bottom" } },
-      "title": "Error Rate (errors/sec) — $instance",
+      "title": "Error Rate (errors/sec) — $app_name ($instance)",
       "type": "timeseries",
       "targets": [
         {
           "datasource": { "type": "loki", "uid": "fortress-loki" },
-          "expr": "sum(rate({host=\"$instance\", log_type=\"error\"} [5m]))",
+          "expr": "sum(rate({host=~\"$instance\", app_name=~\"$app_name\", log_type=\"error\"} [5m]))",
           "legendFormat": "errors/s",
           "refId": "A"
         }
@@ -79,12 +79,12 @@
         "dedupStrategy": "none",
         "enableLogDetails": true
       },
-      "title": "Recent Error Logs — $instance",
+      "title": "Recent Error Logs — $app_name ($instance)",
       "type": "logs",
       "targets": [
         {
           "datasource": { "type": "loki", "uid": "fortress-loki" },
-          "expr": "{host=\"$instance\", log_type=\"error\"} | label_format level=log_type | line_format \"[{{.log_type}}] {{__line__}}\"",
+          "expr": "{host=~\"$instance\", app_name=~\"$app_name\", log_type=\"error\"} | label_format level=log_type | line_format \"[{{.log_type}}] {{__line__}}\"",
           "legendFormat": "",
           "refId": "A"
         }
@@ -109,12 +109,12 @@
       "gridPos": { "h": 4, "w": 6, "x": 12, "y": 8 },
       "id": 4,
       "options": { "colorMode": "background", "graphMode": "area", "reduceOptions": { "calcs": ["sum"] } },
-      "title": "Failed Login Events (1h) — $instance",
+      "title": "Failed Login Events (1h) — $app_name ($instance)",
       "type": "stat",
       "targets": [
         {
           "datasource": { "type": "loki", "uid": "fortress-loki" },
-          "expr": "count_over_time({host=\"$instance\"} |= \"Failed login\" [1h])",
+          "expr": "count_over_time({host=~\"$instance\", app_name=~\"$app_name\"} |= \"Failed login\" [1h])",
           "legendFormat": "Failed logins",
           "refId": "A"
         }
@@ -139,12 +139,12 @@
       "gridPos": { "h": 4, "w": 6, "x": 18, "y": 8 },
       "id": 5,
       "options": { "colorMode": "background", "graphMode": "area", "reduceOptions": { "calcs": ["sum"] } },
-      "title": "DB Timeout Events (1h) — $instance",
+      "title": "DB Timeout Events (1h) — $app_name ($instance)",
       "type": "stat",
       "targets": [
         {
           "datasource": { "type": "loki", "uid": "fortress-loki" },
-          "expr": "count_over_time({host=\"$instance\"} |= \"DB Timeout\" [1h])",
+          "expr": "count_over_time({host=~\"$instance\", app_name=~\"$app_name\"} |= \"DB Timeout\" [1h])",
           "legendFormat": "DB Timeouts",
           "refId": "A"
         }
@@ -161,7 +161,7 @@
       "targets": [
         {
           "datasource": { "type": "loki", "uid": "fortress-loki" },
-          "expr": "count_over_time({host=\"$instance\"} |= \"REDACTED\" [1h])",
+          "expr": "count_over_time({host=~\"$instance\", app_name=~\"$app_name\"} |= \"REDACTED\" [1h])",
           "legendFormat": "Redacted entries",
           "refId": "A"
         }
@@ -181,12 +181,12 @@
         "sortOrder": "Ascending",
         "wrapLogMessage": true
       },
-      "title": "Live Log Stream — $instance (stream: $log_type)",
+      "title": "Live Log Stream — $app_name ($instance) (stream: $log_type)",
       "type": "logs",
       "targets": [
         {
           "datasource": { "type": "loki", "uid": "fortress-loki" },
-          "expr": "{host=\"$instance\", log_type=~\"$log_type\"} | label_format level=log_type | line_format \"[{{.log_type}}] {{__line__}}\"",
+          "expr": "{host=~\"$instance\", app_name=~\"$app_name\", log_type=~\"$log_type\"} | label_format level=log_type | line_format \"[{{.log_type}}] {{__line__}}\"",
           "legendFormat": "",
           "refId": "A"
         }
@@ -201,14 +201,31 @@
       {
         "current": {},
         "datasource": { "type": "loki", "uid": "fortress-loki" },
-        "definition": "label_values(host)",
+        "definition": "label_values(app_name)",
         "hide": 0,
-        "includeAll": false,
+        "includeAll": true,
+        "allValue": ".*",
+        "label": "Application",
+        "multi": false,
+        "name": "app_name",
+        "options": [],
+        "query": "label_values(app_name)",
+        "refresh": 2,
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "current": {},
+        "datasource": { "type": "loki", "uid": "fortress-loki" },
+        "definition": "label_values({app_name=~\"$app_name\"}, host)",
+        "hide": 0,
+        "includeAll": true,
+        "allValue": ".*",
         "label": "Host",
         "multi": false,
         "name": "instance",
         "options": [],
-        "query": "label_values(host)",
+        "query": "label_values({app_name=~\"$app_name\"}, host)",
         "refresh": 2,
         "sort": 1,
         "type": "query"
@@ -234,5 +251,5 @@
   "timezone": "browser",
   "title": "Fortress — Log Intelligence",
   "uid": "fortress-log-intelligence",
-  "version": 1
+  "version": 2
 }

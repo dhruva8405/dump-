@@ -325,7 +325,7 @@ sudo npm install -g pm2-prometheus-exporter
 ```
 
 #### 3. Setup Promtail (Log Shipper)
-Create `/etc/promtail/promtail-config.yml` on the target server. Replace `<BRAIN_SERVER_IP>` with your central server's IP and `<SERVER_NAME>` with the target hostname:
+Create `/etc/promtail/promtail-config.yml` on the target server. Replace `<BRAIN_SERVER_IP>` with your central server's IP and `<SERVER_NAME>` with your server's Prometheus instance label (e.g. `new-test-server`):
 ```yaml
 server:
   http_listen_port: 9080
@@ -344,10 +344,25 @@ scrape_configs:
       - targets: [localhost]
         labels:
           job: app_logs
-          env: uat
-          app_name: app-service
           host: <SERVER_NAME>
-          __path__: /root/.pm2/logs/app-service-*.log
+          __path__: /root/.pm2/logs/*.log
+
+    pipeline_stages:
+      # Automatically extract app_name, env, log_type, and pm2_id from the PM2 log file path.
+      - regex:
+          source: filename
+          expression: '^.*/root/\.pm2/logs/(?P<app_name>[a-zA-Z0-9_-]+)-(?P<env>[a-zA-Z0-9]+)-(?P<log_type>error|err|out)-(?P<pm2_id>\d+)\.log$'
+
+      # Map 'err' to 'error' to align with Grafana and Loki rules
+      - template:
+          source: log_type
+          template: '{{ if eq .Value "err" }}error{{ else }}{{ .Value }}{{ end }}'
+
+      # Expose these extracted fields as Loki labels
+      - labels:
+          app_name:
+          env:
+          log_type:
 ```
 Start the Promtail service:
 ```bash

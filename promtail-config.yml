@@ -11,31 +11,36 @@ clients:
   - url: http://localhost:3100/loki/api/v1/push
 
 scrape_configs:
-  - job_name: pharmacy_pm2_logs
+  - job_name: app_logs
     static_configs:
       - targets:
           - localhost
         labels:
           job: app_logs
-          env: uat
-          app_name: pharmacy
-          host: pharmacy
-          __path__: /root/.pm2/logs/pharmacy-new-*.log
+          # IMPORTANT: Set this to match your server's Prometheus instance label (e.g., 'new-test-server')
+          host: new-test-server
+          __path__: /root/.pm2/logs/*.log
 
     pipeline_stages:
+      # Automatically extract app_name, env, log_type, and pm2_id from the PM2 log file path.
+      # Example: /root/.pm2/logs/wellnest-qa-error-68.log -> app_name="wellnest", env="qa", log_type="error"
+      - regex:
+          source: filename
+          expression: '^.*/root/\.pm2/logs/(?P<app_name>[a-zA-Z0-9_-]+)-(?P<env>[a-zA-Z0-9]+)-(?P<log_type>error|err|out)-(?P<pm2_id>\d+)\.log$'
+
+      # Map 'err' to 'error' to align with Grafana and Loki rules
+      - template:
+          source: log_type
+          template: '{{ if eq .Value "err" }}error{{ else }}{{ .Value }}{{ end }}'
+
+      # Expose the dynamically extracted values as Loki labels
+      - labels:
+          app_name:
+          env:
+          log_type:
+
       # Optional: Extract the log level from standard Node.js Winston/Morgan formats
       - regex:
           expression: '^\[(?P<timestamp>[^\]]+)\] \[(?P<level>[a-zA-Z]+)\] (?P<msg>.*)$'
       - labels:
           level:
-      
-      # Automatically tag whether it is an error log or out log based on the filename
-      - regex:
-          source: filename
-          expression: '.*pharmacy-new-(?P<log_type>[^-]+)-0\.log$'
-      # Map 'err' to 'error' to align with Grafana and Loki rules
-      - template:
-          source: log_type
-          template: '{{ if eq .Value "err" }}error{{ else }}{{ .Value }}{{ end }}'
-      - labels:
-          log_type:
