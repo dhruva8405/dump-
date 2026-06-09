@@ -76,11 +76,6 @@ scrape_configs:
         labels:
           env:      "uat"
           instance: "uat-linux-server"
-      - targets:
-          - "10.10.63.104:9100"
-        labels:
-          env:      "uat"
-          instance: "new-test-server"
 
   # ── PM2 Prometheus Exporter ────────────────────────────────
   - job_name: "pm2"
@@ -90,11 +85,6 @@ scrape_configs:
         labels:
           env:      "uat"
           instance: "uat-linux-server"
-      - targets:
-          - "10.10.63.104:9209"
-        labels:
-          env:      "uat"
-          instance: "new-test-server"
 
   # ── Blackbox: HTTP Ping / Uptime Monitoring ─────────────────
   # Probes every URL with an HTTP GET every 60s.
