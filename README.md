@@ -42,6 +42,91 @@ graph LR
 |**Synthetics** | Robotic Ping/SSL checkers ensuring uptime of public-facing endpoints. |
 |**Status Page** | Public dashboard UI showcasing SLA metrics directly fed from the Prometheus database. |
 
+## 📊 Dashboard Suite & Operational Intelligence
+
+This section provides a detailed breakdown of the six core monitoring dashboards provisioned in Grafana. Each dashboard is designed for specific operational roles, ranging from high-level executive SLA tracking to deep-dive system engineering and automated log analysis.
+
+---
+
+### 1. Executive Overview Dashboard
+*   **File Configuration:** [01-executive-overview.json](production_dashboards/01-executive-overview.json)
+*   **Target Audience:** CTOs, IT Directors, and Operations Managers.
+*   **Purpose:** Offers a high-level operational pulse of the entire infrastructure. It aggregates critical service status indicators and converts technical telemetry into operational health scores.
+*   **Visual Preview:**
+    ![Executive Overview Dashboard](images/Executive-Dashboard.png)
+*   **Core Metrics & Panels:**
+    - **Global SLA Uptime Gauge:** Displays the overall percentage of target endpoints passing health checks over the past 24 hours, calculated using `avg_over_time(probe_success[24h]) * 100`.
+    - **Active Alert Counter:** A prominent stat panel displaying the count of current Alertmanager alerts grouped by severity level (Critical, Warning, Info).
+    - **Uptime History Status:** A visual matrix panel plotting availability targets over time, allowing managers to quickly spot patterns of recurring transient downtime.
+    - **Average Response Latency Trend:** A historical time-series chart mapping system latency across public web endpoints.
+
+---
+
+### 2. Service Health Deep Dive Dashboard
+*   **File Configuration:** [02-service-health-deep-dive.json](production_dashboards/02-service-health-deep-dive.json)
+*   **Target Audience:** Infrastructure Engineers, DevOps Team, and Systems Administrators.
+*   **Purpose:** Monitors hardware utilization metrics across the bare-metal and virtual server fleet, enabling rapid troubleshooting of resource exhaustion.
+*   **Visual Preview:**
+    ![Service Health Deep Dive Dashboard](images/Service%20Health%20Deep%20Dashbaord.png)
+*   **Core Metrics & Panels:**
+    - **CPU Core Utilization:** Graph panels plotting `node_cpu_seconds_total` (excluding idle modes) to track CPU spikes and identify thread bottlenecks.
+    - **Memory Allocation & Swap Space:** Area graphs displaying active RAM consumption vs available swap space. This panel helps detect memory leaks before they lead to Out-Of-Memory (OOM) killer events.
+    - **Disk Read/Write Latency & IOPS:** Time-series charts representing disk I/O load, tracking read/write operations per second to diagnose slow storage response times.
+    - **Network Interface Throughput:** Visualizes incoming/outgoing network packets (bytes received/transmitted) to identify bandwidth saturation.
+
+---
+
+### 3. Log Intelligence Dashboard
+*   **File Configuration:** [03-log-intelligence.json](production_dashboards/03-log-intelligence.json)
+*   **Target Audience:** Application Developers and Incident Responders.
+*   **Purpose:** Indexes and parses application log messages gathered by Promtail from system directories and PM2 runtime processes, presenting structured analytics on log anomalies.
+*   **Visual Preview:**
+    ![Log Intelligence Dashboard](images/log%20dashbaord.png)
+*   **Core Metrics & Panels:**
+    - **Log Volume Rate:** A bar chart showing the frequency of logs ingested per second, allowing engineers to spot application loops or debug output spikes.
+    - **Error-to-Info Log Ratio:** A gauge visualizing log severity distribution (e.g. tracking `log_type="error"` vs `log_type="info"`).
+    - **Console Log Stream:** A real-time, searchable tabular panel showing log lines from target processes. Errors and stack traces are highlighted in red to enable immediate context discovery.
+
+---
+
+### 4. SSL Domain Tracking Dashboard
+*   **File Configuration:** [06-ssl-domain-tracking.json](production_dashboards/06-ssl-domain-tracking.json)
+*   **Target Audience:** Security Operations (SecOps) and Platform Engineers.
+*   **Purpose:** Ensures secure transport connectivity by auditing and tracking SSL certificate expiration schedules across all public-facing target domains.
+*   **Visual Preview:**
+    ![SSL Domain Tracking Dashboard](images/SSL%20tracker.png)
+*   **Core Metrics & Panels:**
+    - **Certificate Expiry Countdowns:** Stat panels displaying the number of days remaining before SSL certificates expire. Alerts are configured to flag items with `< 30` days remaining.
+    - **SSL Handshake Latency:** Maps the duration of SSL negotiation checks, helping detect CDN routing slowdowns or certificate handshake issues.
+    - **Unsecured Endpoint Alerts:** Flags any tracked HTTP endpoints that lack SSL encryption, encouraging teams to maintain transport layer security across all environments.
+
+---
+
+### 5. PM2 Application Performance Dashboard
+*   **File Configuration:** [node-app.json](production_dashboards/node-app.json)
+*   **Target Audience:** Node.js Application Developers and Platform Admins.
+*   **Purpose:** Monitors the execution state, request throughput, and performance of Node.js services running under PM2 process managers.
+*   **Visual Preview:**
+    ![PM2 Application Performance Dashboard](images/PM2%20dashbaord.png)
+*   **Core Metrics & Panels:**
+    - **Process Execution State:** Real-time indicator showing whether applications are `online`, `stopping`, or `errored`.
+    - **Event Loop Delay:** Tracks runtime delays in the Node.js event loop to highlight CPU-bound synchronous code blocks.
+    - **Garbage Collection Frequency:** Displays memory heap usage fluctuations to identify memory consumption anomalies and GC cycle bottlenecks.
+    - **HTTP Request Rate & Response Times:** Monitors request rates and average processing times per transaction.
+
+---
+
+### 6. Ping Health & Network Latency Dashboard
+*   **File Configuration:** [ping-health.json](production_dashboards/ping-health.json)
+*   **Target Audience:** Network Operations Center (NOC) Engineers.
+*   **Purpose:** Tracks network-level reachability, packet loss, and round-trip latency to ensure network availability across private and public targets.
+*   **Visual Preview:**
+    ![Ping Health & Network Latency Dashboard](images/Pinging%20Dashboard.png)
+*   **Core Metrics & Panels:**
+    - **ICMP Reachability Grid:** A visual status grid showing active ping tests. Fails are highlighted in red.
+    - **Round-Trip Latency (RTT):** Tracks response latency trends, allowing teams to differentiate between local network issues and general internet routing delays.
+    - **Packet Loss Ratios:** Monitors packet drop percentages, raising alerts if packet loss exceeds `5%` over a 5-minute evaluation window.
+
 ---
 
 ## Security & Architecture Details
