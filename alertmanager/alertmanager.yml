@@ -15,9 +15,9 @@
 
 global:
   resolve_timeout: 5m
-  smtp_smarthost: "smtp.hospital.internal:587"
-  smtp_from: "fortress-alerts@hospital.internal"
-  smtp_auth_username: "fortress-alerts@hospital.internal"
+  smtp_smarthost: "smtp.sendgrid.net:587"
+  smtp_from: "${ALERTMANAGER_SMTP_FROM}"
+  smtp_auth_username: "apikey"
   smtp_auth_password: "${ALERTMANAGER_SMTP_AUTH_PASSWORD}"
   smtp_require_tls: true
 
