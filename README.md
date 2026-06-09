@@ -1,21 +1,11 @@
-# Fortress Observability Stack PRO v2.0
+# Fortress Observability Stack
 
-> **An enterprise-grade, HIPAA-compliant observability platform that simulates the central nervous system of a hospital. Built with zero-trust architecture, automated SSH remediation, and a 100-node Ansible deployment mesh.**
+> **A robust observability and automated remediation platform designed for enterprise environment monitoring. Features automated SSH-based self-healing, custom SMTP alert translation, and an automated multi-node Ansible deployment pipeline.**
 
 ![Master Dashboard Preview](assets/dashboard_preview.png)
 
-### 6-Pillar Infrastructure Dashboard
-
-| Component | What It Does |
-|---|---|
-|**The Brain** | Centralized Docker cluster running Prometheus, Grafana, Loki, MinIO, and Tempo. |
-|**The Organs** | 100+ bare-metal nodes monitored via Ansible-deployed Exporters & Promtail agents. |
-|**Auto-Healer** | Asynchronous Node.js agent executing SSH scripts instantly when `severity="fatal"` fires. |
-|**Email Relay** | Intercepts raw JSON webhooks and translates them into styled HTML alerts via SMTP. |
-|**Synthetics** | Robotic Ping/SSL checkers ensuring 99.99% uptime of public-facing patient portals. |
-|**Status Page** | Public React/Express UI showcasing SLA metrics directly fed from the Prometheus database. |
-
-Every Fortune 500 hospital requires a **HIPAA-Compliant Command Center** to track data securely without sending PHI to the cloud. A human DevOps engineer simply cannot monitor 100 servers simultaneously. Fortress automates this entire pipeline—from log ingestion to anomaly detection to robotic self-healing.
+> [!IMPORTANT]
+> **HIPAA & Compliance Notice:** This repository outlines a **HIPAA-ready architecture** utilizing secrets sanitization, local metric containment, and log retention policies. However, achieving full compliance is an organization-wide effort that requires configuring end-to-end transport layer encryption (TLS/HTTPS), establishing access controls/audit trails, secure secrets manager integration (e.g., HashiCorp Vault), and receiving official legal review.
 
 ---
 
@@ -33,21 +23,123 @@ graph LR
     PROM -->|Visualizes Data| GRAF["Grafana\n(Master Dashboard)"]
 ```
 
-| Component | Stack | Purpose |
-|---|---|---|
-| **Metrics DB** | Prometheus v2.51.0 | Pulls time-series data from all endpoints; evaluates mathematical anomaly rules. |
-| **Log DB** | Loki & MinIO (S3) | Aggregates application logs with a strict 90-day HIPAA retention compactor. |
-| **Master UI** | Grafana v10.4.2 | Central visual command center for tracing bottlenecks. |
-| **Auto-Healer** | Node.js + SSH2 | The robotic system administrator that fixes issues before humans wake up. |
-| **Organs (Agents)** | Node Exporter / PM2 / Promtail | Lightweight trackers installed on all target machines via Ansible. |
+### 6-Pillar Infrastructure Dashboard
 
-**Self-Healing loop:** When `PM2` detects an application crash, `Prometheus` fires a `fatal` alert. The `Auto-Healer` receives the alert, parses the IP, SSHs into the machine, and restarts the Node.js process—recovering the hospital system in under 1.5 seconds.
+| Component | What It Does |
+|---|---|
+|**The Brain** | Centralized Docker cluster running Prometheus, Grafana, Loki, MinIO, and Tempo. |
+|**The Organs** | Multi-node server fleet monitored via Ansible-deployed Exporters & Promtail agents. |
+|**Auto-Healer** | Asynchronous Node.js agent executing recovery scripts instantly when `severity="fatal"` fires. |
+|**Email Relay** | Intercepts raw JSON webhooks and translates them into styled HTML alerts via SMTP. |
+|**Synthetics** | Robotic Ping/SSL checkers ensuring uptime of public-facing endpoints. |
+|**Status Page** | Public dashboard UI showcasing SLA metrics directly fed from the Prometheus database. |
+
+---
+
+## Security & Architecture Details
+
+Instead of relying on third-party cloud integrations, Fortress uses local, isolated network components:
+- **Local Credentials Mount**: SSH private keys are bind-mounted directly into the Auto-Healer container. (For production deployment, we recommend integration with **HashiCorp Vault** or **AWS Secrets Manager**).
+- **Environment Isolation**: Production secrets are loaded locally using a non-committed `.env` file, with sanitized `.env.example` templates provided for repository separation.
+- **Local Scrape Containment**: Scrape targets run on private subnets, keeping internal system metrics isolated from the public internet.
+
+---
+
+## 🛠️ Prominent Code Highlights
+
+### 1. Auto-Healer Agent (`/auto-healer`)
+The **Auto-Healer** is a Node.js daemon that listens to Alertmanager webhooks. When a `fatal` alert fires, it extracts the host IP, establishes an SSH connection, and runs recovery commands. It includes an in-memory rate-limiter with exponential backoff to prevent infinite restart loops:
+
+```javascript
+// From auto-healer/server.js
+function isRateLimited(ip) {
+    const now = Date.now();
+    const attempts = (healAttempts.get(ip) || []).filter(ts => now - ts < RATE_WINDOW_MS);
+    healAttempts.set(ip, attempts);
+    if (attempts.length >= MAX_HEALS_PER_WINDOW) {
+        return true;
+    }
+    attempts.push(now);
+    return false;
+}
+
+function executeOverSSH(host, command, attempt = 1) {
+    return new Promise((resolve, reject) => {
+        const conn = new Client();
+        conn.on('ready', () => {
+            conn.exec(command, (err, stream) => { ... });
+        });
+    });
+}
+```
+
+### 2. Custom SMTP Email Relay (`/msg91-relay`)
+Alertmanager's raw webhook payload contains JSON data. This microservice formats the JSON into a beautiful, human-readable HTML template and dispatches it via Nodemailer:
+
+```javascript
+// From msg91-relay/relay.js
+const transporter = nodemailer.createTransport({
+    host: SMTP_HOST,
+    port: SMTP_PORT,
+    auth: { user: SMTP_USER, pass: SMTP_PASS }
+});
+
+app.post('/webhook', async (req, res) => {
+    const firingAlerts = req.body.alerts.filter(a => a.status === 'firing');
+    const mailOptions = {
+        from: EMAIL_FROM,
+        to: EMAIL_TO,
+        subject: `[FORTRESS] ${alertNames}`,
+        html: buildHtml(firingAlerts)
+    };
+    await transporter.sendMail(mailOptions);
+});
+```
+
+### 3. Live SLA Status Page (`/status-page`)
+An Express/Vanilla JS dashboard that reads raw time-series metrics from Prometheus, friendly-masks the internal server IPs/hostnames, and reports live operational states to the public:
+
+```javascript
+// From status-page/backend/server.js
+const friendlyNames = {
+    '127.0.0.1': 'Core Network Router',
+    'localhost:9090': 'Observability Engine',
+    'loki:3100': 'Log Aggregation Engine',
+};
+
+app.get('/api/status', async (req, res) => {
+    const [probeRes, upRes] = await Promise.all([
+        axios.get(`${PROMETHEUS_URL}/api/v1/query?query=probe_success`),
+        axios.get(`${PROMETHEUS_URL}/api/v1/query?query=up`),
+    ]);
+    // Maps active targets to friendly names and checks status state
+});
+```
+
+---
+
+## Repository Structure
+
+```
+Observational-Dashboard/
+├── alertmanager/          # Alertmanager configurations and templates
+├── auto-healer/           # Custom Node.js automated SSH recovery service
+├── blackbox/              # Blackbox prober config (HTTP & SSL checks)
+├── grafana/               # Grafana dashboard definitions and LDAP configurations
+├── loki/                  # Loki configuration and log alert rules
+├── msg91-relay/           # Custom Node.js SMTP email notifier
+├── production_dashboards/ # Production Grafana JSON master dashboards
+├── prometheus/            # Scrape jobs, target generators & recording rules
+├── status-page/           # Custom React/Express public SLA dashboard
+└── tempo/                 # Tempo distributed tracing configuration
+```
 
 ---
 
 ## Comprehensive Deployment Guide
 
-This section outlines the exact steps required to transform the dummy configurations in this repository into a live, production-ready observability platform tailored to your specific environment.
+### Scale Verification
+This stack is UAT-tested and verified on a **5-node cluster**. The deployment pipeline is built dynamically using Ansible, allowing it to scale seamlessly to **100+ servers** by simply adding target nodes to the hosts inventory.
 
 ### Phase 1: Configuring The Brain (Central Server)
 
@@ -65,29 +157,27 @@ The `.env` file holds all your secure passwords and configuration variables. **N
 cp .env.example .env
 chmod 600 .env
 ```
-Open the `.env` file using `nano .env` and replace the following **Dummy Values** with your **Real Values**:
-*   `GF_SECURITY_ADMIN_PASSWORD`: Replace `dummy-password` with a highly secure string. This is your master Grafana login.
-*   `SMTP_HOST` & `SMTP_PORT`: Replace with your actual email relay (e.g., `smtp.office365.com` or your internal hospital SMTP).
-*   `SMTP_USER` & `SMTP_PASS`: Replace with the actual email account credentials that will be sending the alerts.
-*   `EMAIL_TO`: Replace `devops@hospital.internal` with the real email address of your IT or DevOps team.
-*   `CORS_ORIGINS`: Replace with the actual domain where your Status Page will be hosted.
+Open the `.env` file and replace the following values with your real details:
+*   `GF_SECURITY_ADMIN_PASSWORD`: Your master Grafana administrative password.
+*   `SMTP_HOST` & `SMTP_PORT`: The address and port of your SMTP relay server.
+*   `SMTP_USER` & `SMTP_PASS`: Credentials for SMTP authentication.
+*   `EMAIL_TO`: The destination address for system administrator alerts (e.g. `devops@example.com`).
 
 **3. Launch the Stack:**
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.local.yml up -d --build
 ```
-*Note: On first startup, the MinIO container will run a brief job to initialize the S3 buckets for Loki's 90-day retention policy.*
 
 ### Phase 2: Deploying the Organs (Ansible Fleet Setup)
 
-You do NOT manually install tracking software on your application servers. You use Ansible to automatically deploy the agents (Node Exporter, PM2 Exporter, Promtail) to hundreds of servers simultaneously.
+Use Ansible to automatically deploy the tracking agents (Node Exporter, PM2 Exporter, Promtail) to all target servers simultaneously.
 
-**1. Replace Dummy IPs with Real Target IPs:**
+**1. Configure your Target IPs:**
 Open the Ansible inventory file:
 ```bash
 nano fortress-ansible/inventory/hosts.ini
 ```
-Under the `[appservers]` block, you will see dummy lines like `app-001 ansible_host=10.0.1.1`. **Delete these dummy lines** and replace them with the actual IP addresses of your real production servers:
+Replace the dummy configurations with the IP addresses of your target servers:
 ```ini
 [appservers]
 database-server ansible_host=192.168.10.50
@@ -95,19 +185,19 @@ web-portal ansible_host=192.168.10.51
 ```
 
 **2. Configure Passwordless SSH:**
-Ansible does not use passwords. You must generate an SSH key on your Brain server and distribute it to your target nodes.
+Generate an SSH key pair on the Brain server and distribute the public key to all targets:
 ```bash
 ssh-keygen -t rsa -b 4096 -f ~/.ssh/fortress_deploy
 ssh-copy-id -i ~/.ssh/fortress_deploy deploy@192.168.10.50
 ```
 
-**3. Execute the Playbook:**
+**3. Run the Playbook:**
 ```bash
 cd fortress-ansible
 ansible-playbook -i inventory/hosts.ini site.yml
 ```
 
-### Phase 2b: Manual Setup (No-Ansible Alternative)
+### Phase 2b: Manual Target Setup (Alternative to Ansible)
 
 If you do not have Ansible or prefer to configure a target server manually:
 
@@ -142,7 +232,7 @@ sudo npm install -g pm2-prometheus-exporter
 ```
 
 #### 3. Setup Promtail (Log Shipper)
-Create `/etc/promtail/promtail-config.yml` on the target server. Replace `<BRAIN_SERVER_IP>` with your central server's IP and `<SERVER_NAME>` with the hostname:
+Create `/etc/promtail/promtail-config.yml` on the target server. Replace `<BRAIN_SERVER_IP>` with your central server's IP and `<SERVER_NAME>` with the target hostname:
 ```yaml
 server:
   http_listen_port: 9080
@@ -153,7 +243,7 @@ positions:
 
 clients:
   - url: http://<BRAIN_SERVER_IP>:3100/loki/api/v1/push
-    tenant_id: hospital
+    tenant_id: default
 
 scrape_configs:
   - job_name: app_logs
@@ -162,11 +252,11 @@ scrape_configs:
         labels:
           job: app_logs
           env: uat
-          app_name: pharmacy
+          app_name: app-service
           host: <SERVER_NAME>
-          __path__: /root/.pm2/logs/pharmacy-new-*.log
+          __path__: /root/.pm2/logs/app-service-*.log
 ```
-Save the service file and launch it:
+Start the Promtail service:
 ```bash
 sudo tee /etc/systemd/system/promtail.service <<EOF
 [Unit]
@@ -186,7 +276,7 @@ sudo systemctl start promtail
 sudo systemctl enable promtail
 ```
 
-#### 4. Add Server to Prometheus Scrapes
+#### 4. Reload Prometheus
 Add the target server IP to `prometheus/ips.txt` on the central server and reload configurations:
 ```bash
 curl -X POST http://localhost:9090/-/reload
@@ -194,107 +284,36 @@ curl -X POST http://localhost:9090/-/reload
 
 ---
 
-### Verification & Troubleshooting
+## Verification & Troubleshooting
 
-For each agent, verify that it runs correctly. If issues occur, follow the troubleshooting steps.
+### 1. Node Exporter (`:9100`)
+- **Expected Behavior**: Metric endpoint returns HTTP 200. Running `curl -I http://localhost:9100/metrics` succeeds.
+- **Troubleshooting**: Check service state using `sudo systemctl status node_exporter`. Verify ports and firewall permissions.
 
-#### 1. Node Exporter (`:9100`)
-*   **Expected Behavior:** Scrapes return HTTP 200. Running `curl -I http://localhost:9100/metrics` returns a successful header response.
-*   **Troubleshooting:**
-    *   *Not running:* Check service state: `sudo systemctl status node_exporter`
-    *   *Not listening:* Check port allocations: `sudo netstat -tlnp | grep 9100`
-    *   *Connection timeout:* Check target firewalls. Allow incoming traffic: `sudo ufw allow 9100`
+### 2. PM2 Exporter (`:9209`)
+- **Expected Behavior**: Exposes PM2 application statistics.
+- **Troubleshooting**: Ensure PM2 is running under the same user space.
 
-#### 2. PM2 Exporter (`:9209`)
-*   **Expected Behavior:** Scrapes return PM2 metrics. Running `curl http://localhost:9209/metrics | grep pm2_` shows metrics.
-*   **Troubleshooting:**
-    *   *No metrics:* Ensure PM2 is running under the same user context: `pm2 status`
-    *   *Startup failures:* Verify npm environment: `npm list -g --depth=0`
-
-#### 3. Promtail Log Shipper (`:9080`)
-*   **Expected Behavior:** Ready check succeeds. Running `curl http://localhost:9080/ready` returns `ready`.
-*   **Troubleshooting:**
-    *   *Not sending logs:* Check logs: `sudo journalctl -u promtail -n 50 --no-pager`
-    *   *Network blocked:* Verify target can ping Loki server port: `curl -I http://<BRAIN_SERVER_IP>:3100/ready`
-    *   *Permission denied:* Ensure the user running Promtail has read access to the target PM2 logs file directory.
+### 3. Promtail Log Shipper (`:9080`)
+- **Expected Behavior**: Target ready-check succeeds. `curl http://localhost:9080/ready` returns `ready`.
+- **Troubleshooting**: Check systemd logs using `sudo journalctl -u promtail -f`.
 
 ---
 
-### Phase 3: Activating the Auto-Healer
+## Adding Custom Alert Channels (Slack, PagerDuty, Webhooks)
 
-The Auto-Healer relies on SSH keys to access your target servers and execute recovery commands. 
+Alertmanager is highly extensible and can route alerts to PagerDuty, SMS endpoints, or Slack:
 
-1. Ensure the Brain Server has a valid private SSH key that can access the target servers.
-2. Open your `.env` file and verify the `SSH_KEY_PATH` points to the exact absolute path of your private key (e.g., `/etc/ssh_keys/id_rsa`).
-3. You must bind-mount this key into the `auto-healer` container within your `docker-compose.yml` so the Node.js script has access to it.
-
----
-
-## Adding Custom Alert Channels (SMS, Slack, PagerDuty)
-
-By default, Fortress routes all critical alerts to the **Email Relay**. However, Alertmanager is highly extensible and can route alerts to SMS providers, Slack, Microsoft Teams, or PagerDuty.
-
-To add a new alerting channel, you need to modify the `alertmanager/alertmanager.yml` file.
-
-### 1. Adding SMS Alerts (via Webhook / Twilio / MSG91)
-If your hospital requires text messages for `fatal` alerts, you can point Alertmanager to an SMS API webhook.
-Open `alertmanager/alertmanager.yml` and add a new receiver:
-
-```yaml
-receivers:
-  - name: 'sms-api'
-    webhook_configs:
-      - url: 'https://api.your-sms-provider.com/send?token=YOUR_API_TOKEN'
-        send_resolved: true
-```
-
-Then, update the `route` block at the top of the file to send alerts to the SMS receiver:
-```yaml
-route:
-  receiver: 'sms-api'
-  routes:
-    - matchers:
-        - severity="fatal"
-      receiver: 'sms-api'
-```
-
-### 2. Adding Slack / Microsoft Teams Integration
-To send alerts directly to a DevOps Slack channel:
-
+### Slack Integration
+Add a new receiver to your `alertmanager/alertmanager.yml`:
 ```yaml
 receivers:
   - name: 'slack-devops'
     slack_configs:
-      - api_url: 'https://hooks.slack.com/services/T00000000/B00000000/XXXXXXXXXXXXXXXXXXXXXXXX'
-        channel: '#server-alerts'
-        title: '{{ template "slack.default.title" . }}'
-        text: '{{ template "slack.default.text" . }}'
+      - api_url: 'https://hooks.slack.com/services/YOUR/WEBHOOK/URL'
+        channel: '#ops-alerts'
 ```
-
-### Applying Alertmanager Changes
-Whenever you modify `alertmanager/alertmanager.yml`, you must reload Alertmanager for the changes to take effect:
+Apply Alertmanager changes:
 ```bash
 curl -X POST http://localhost:9093/-/reload
 ```
-
----
-
-## Tracking External Services (Synthetics & SSL)
-
-Fortress includes a Blackbox Exporter that acts as a robotic user to verify that your public-facing websites are online and that their SSL certificates haven't expired.
-
-**Replacing Dummy URLs:**
-1. Open the file `prometheus/prometheus.local.yml`.
-2. Scroll down to the `blackbox_ping` and `blackbox_ssl` jobs.
-3. You will see dummy URLs like `https://www.example.com`. Delete these and replace them with the real, public URLs of your hospital patient portals or APIs.
-   ```yaml
-   - targets:
-     - https://patient-portal.yourhospital.com
-     - https://api.yourhospital.com/v1/health
-   ```
-4. Reload Prometheus to instantly begin tracking the new URLs:
-   ```bash
-   curl -X POST http://localhost:9090/-/reload
-   ```
-
-The public **Status Page** will instantly read these new targets from Prometheus and display their live SLA metrics to your users.
