@@ -323,6 +323,8 @@ groups:
       - alert: SSLCertExpiringSoon
         expr: >
           (probe_ssl_earliest_cert_expiry{job="blackbox_ssl"} - time()) / 86400 < 30
+          and
+          (probe_ssl_earliest_cert_expiry{job="blackbox_ssl"} - time()) / 86400 >= 10
         for: 1h
         labels:
           severity: warning
@@ -332,27 +334,49 @@ groups:
             SSL certificate expiring soon for {{ $labels.instance }}
           description: >-
             The SSL certificate for {{ $labels.instance }} will expire in
-            {{ $value | printf "%.0f" }} days. Renew immediately to prevent
-            browser security warnings and patient-facing service disruption.
+            {{ $value | printf "%.0f" }} days (under 30 days).
+            Renew soon to prevent browser security warnings.
             Use certbot or your CA panel to renew.
 
       # ----------------------------------------------------------
-      # SSLCertExpiryCritical — less than 7 days remaining
+      # SSLCertExpiryUrgent — less than 10 days remaining
+      # ----------------------------------------------------------
+      - alert: SSLCertExpiryUrgent
+        expr: >
+          (probe_ssl_earliest_cert_expiry{job="blackbox_ssl"} - time()) / 86400 < 10
+          and
+          (probe_ssl_earliest_cert_expiry{job="blackbox_ssl"} - time()) / 86400 >= 3
+        for: 10m
+        labels:
+          severity: critical
+          group: ssl_health
+        annotations:
+          summary: >-
+            URGENT: SSL certificate expiring in < 10 days for {{ $labels.instance }}
+          description: >-
+            The SSL certificate for {{ $labels.instance }} expires in
+            {{ $value | printf "%.0f" }} days. Please plan renewal
+            immediately to avoid service downtime.
+
+      # ----------------------------------------------------------
+      # SSLCertExpiryCritical — less than 3 days remaining
       # ----------------------------------------------------------
       - alert: SSLCertExpiryCritical
         expr: >
-          (probe_ssl_earliest_cert_expiry{job="blackbox_ssl"} - time()) / 86400 < 7
+          (probe_ssl_earliest_cert_expiry{job="blackbox_ssl"} - time()) / 86400 < 3
+          and
+          (probe_ssl_earliest_cert_expiry{job="blackbox_ssl"} - time()) / 86400 >= 0
         for: 10m
         labels:
           severity: fatal
           group: ssl_health
         annotations:
           summary: >-
-            CRITICAL: SSL certificate expiring in < 7 days for {{ $labels.instance }}
+            CRITICAL: SSL certificate expiring in < 3 days for {{ $labels.instance }}
           description: >-
             The SSL certificate for {{ $labels.instance }} expires in
             {{ $value | printf "%.0f" }} days. ALL HTTPS traffic to this
-            domain will fail with a security error when it expires.
+            domain is at immediate risk of failure.
             Renew the certificate IMMEDIATELY.
 
       # ----------------------------------------------------------
