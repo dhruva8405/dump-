@@ -205,36 +205,24 @@ scrape_configs:
         replacement: blackbox:9115
 
   # ------------------------------------------------------------
-  # postgres_exporter — PostgreSQL Database Metrics
+  # mysql_exporter — MySQL Database Metrics
   # ------------------------------------------------------------
-  - job_name: "postgres"
+  - job_name: "mysql"
     scrape_interval: 15s
     static_configs:
-      - targets: ["postgres-exporter:9187"]
+      - targets: ["mysql-exporter:9104"]
         labels:
           env:  "production"
           site: "hospital"
           role: "database"
 
   # ------------------------------------------------------------
-  # redis_exporter — Redis Cache Metrics
+  # mssql_exporter — MS SQL Database Metrics
   # ------------------------------------------------------------
-  - job_name: "redis"
+  - job_name: "mssql"
     scrape_interval: 15s
     static_configs:
-      - targets: ["redis-exporter:9121"]
-        labels:
-          env:  "production"
-          site: "hospital"
-          role: "cache"
-
-  # ------------------------------------------------------------
-  # mongodb_exporter — MongoDB Document DB Metrics
-  # ------------------------------------------------------------
-  - job_name: "mongodb"
-    scrape_interval: 15s
-    static_configs:
-      - targets: ["mongodb-exporter:9216"]
+      - targets: ["mssql-exporter:9399"]
         labels:
           env:  "production"
           site: "hospital"

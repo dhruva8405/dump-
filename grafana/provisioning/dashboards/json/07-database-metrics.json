@@ -17,7 +17,7 @@
         "y": 0
       },
       "id": 1,
-      "title": "PostgreSQL Database Health",
+      "title": "MySQL Performance (95% Footprint)",
       "type": "row"
     },
     {
@@ -40,11 +40,11 @@
               },
               {
                 "color": "yellow",
-                "value": 50
+                "value": 150
               },
               {
                 "color": "red",
-                "value": 80
+                "value": 300
               }
             ]
           },
@@ -79,13 +79,13 @@
             "type": "prometheus",
             "uid": "fortress-prometheus"
           },
-          "expr": "sum(pg_stat_activity_count) or vector(0)",
+          "expr": "sum(mysql_global_status_threads_connected) or vector(0)",
           "instant": true,
-          "legendFormat": "Connections",
+          "legendFormat": "Threads Connected",
           "refId": "A"
         }
       ],
-      "title": "Postgres Active Connections",
+      "title": "MySQL Threads Connected",
       "type": "stat"
     },
     {
@@ -103,16 +103,16 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "red",
+                "color": "green",
                 "value": null
               },
               {
                 "color": "yellow",
-                "value": 5
+                "value": 20
               },
               {
-                "color": "green",
-                "value": 20
+                "color": "red",
+                "value": 50
               }
             ]
           },
@@ -147,13 +147,13 @@
             "type": "prometheus",
             "uid": "fortress-prometheus"
           },
-          "expr": "sum(pg_locks_count) or vector(0)",
+          "expr": "sum(mysql_global_status_threads_running) or vector(0)",
           "instant": true,
-          "legendFormat": "Locks",
+          "legendFormat": "Threads Running",
           "refId": "A"
         }
       ],
-      "title": "Postgres Active Locks",
+      "title": "MySQL Threads Running",
       "type": "stat"
     },
     {
@@ -198,7 +198,7 @@
             }
           },
           "mappings": [],
-          "unit": "tps"
+          "unit": "qps"
         },
         "overrides": []
       },
@@ -211,7 +211,10 @@
       "id": 4,
       "options": {
         "legend": {
-          "calcs": [],
+          "calcs": [
+            "last",
+            "max"
+          ],
           "displayMode": "list",
           "placement": "bottom",
           "showLegend": true
@@ -227,21 +230,12 @@
             "type": "prometheus",
             "uid": "fortress-prometheus"
           },
-          "expr": "sum(rate(pg_stat_database_xact_commit[1m])) or vector(0)",
-          "legendFormat": "Commits",
+          "expr": "sum(rate(mysql_global_status_questions[1m])) or vector(0)",
+          "legendFormat": "Queries Rate",
           "refId": "A"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "fortress-prometheus"
-          },
-          "expr": "sum(rate(pg_stat_database_xact_rollback[1m])) or vector(0)",
-          "legendFormat": "Rollbacks",
-          "refId": "B"
         }
       ],
-      "title": "Postgres Transaction Rates",
+      "title": "MySQL Query Throughput",
       "type": "timeseries"
     },
     {
@@ -264,7 +258,7 @@
               },
               {
                 "color": "yellow",
-                "value": 90
+                "value": 85
               },
               {
                 "color": "green",
@@ -302,13 +296,13 @@
             "type": "prometheus",
             "uid": "fortress-prometheus"
           },
-          "expr": "(sum(pg_stat_database_blks_hit) / (sum(pg_stat_database_blks_hit) + sum(pg_stat_database_blks_read))) * 100 or vector(0)",
+          "expr": "((rate(mysql_global_status_innodb_buffer_pool_read_requests[1m]) - rate(mysql_global_status_innodb_buffer_pool_reads[1m])) / (rate(mysql_global_status_innodb_buffer_pool_read_requests[1m]) or vector(1))) * 100 or vector(100)",
           "instant": true,
-          "legendFormat": "Cache Hit Ratio",
+          "legendFormat": "Hit Ratio",
           "refId": "A"
         }
       ],
-      "title": "Postgres Cache Hit Ratio",
+      "title": "MySQL InnoDB Buffer Hit Ratio",
       "type": "gauge"
     },
     {
@@ -353,7 +347,7 @@
             }
           },
           "mappings": [],
-          "unit": "s"
+          "unit": "ops"
         },
         "overrides": []
       },
@@ -385,12 +379,12 @@
             "type": "prometheus",
             "uid": "fortress-prometheus"
           },
-          "expr": "rate(pg_stat_database_blk_read_time[1m]) / 1000 or rate(pg_stat_database_blk_read_time_seconds_total[1m]) or vector(0)",
-          "legendFormat": "Block Read Wait (I/O Latency)",
+          "expr": "rate(mysql_global_status_slow_queries[1m]) or vector(0)",
+          "legendFormat": "Slow Queries / sec",
           "refId": "A"
         }
       ],
-      "title": "Postgres Query & I/O Latency",
+      "title": "MySQL Slow Queries Rate",
       "type": "timeseries"
     },
     {
@@ -435,12 +429,12 @@
             "type": "prometheus",
             "uid": "fortress-prometheus"
           },
-          "expr": "sum(pg_database_size_bytes) or vector(0)",
-          "legendFormat": "Database Size",
+          "expr": "sum(mysql_info_schema_table_size{component=\"data_length\"}) + sum(mysql_info_schema_table_size{component=\"index_length\"}) or vector(0)",
+          "legendFormat": "Data Size",
           "refId": "A"
         }
       ],
-      "title": "Postgres Total Size",
+      "title": "MySQL Database Size",
       "type": "stat"
     },
     {
@@ -462,8 +456,12 @@
                 "value": null
               },
               {
+                "color": "yellow",
+                "value": 10
+              },
+              {
                 "color": "red",
-                "value": 1
+                "value": 30
               }
             ]
           },
@@ -498,12 +496,12 @@
             "type": "prometheus",
             "uid": "fortress-prometheus"
           },
-          "expr": "sum(rate(pg_stat_database_deadlocks[1m])) or sum(rate(pg_stat_database_conflicts[1m])) or vector(0)",
-          "legendFormat": "Conflicts",
+          "expr": "rate(mysql_global_status_connections[1m]) or vector(0)",
+          "legendFormat": "Connections/s",
           "refId": "A"
         }
       ],
-      "title": "Postgres Deadlocks/Conflicts",
+      "title": "MySQL Conn Rate",
       "type": "stat"
     },
     {
@@ -515,7 +513,7 @@
         "y": 9
       },
       "id": 7,
-      "title": "Redis Cache Health",
+      "title": "MS SQL Server Performance (5% Footprint)",
       "type": "row"
     },
     {
@@ -538,11 +536,11 @@
               },
               {
                 "color": "yellow",
-                "value": 100
+                "value": 50
               },
               {
                 "color": "red",
-                "value": 500
+                "value": 100
               }
             ]
           },
@@ -577,163 +575,14 @@
             "type": "prometheus",
             "uid": "fortress-prometheus"
           },
-          "expr": "sum(redis_connected_clients) or vector(0)",
+          "expr": "sum(mssql_connections) or vector(0)",
           "instant": true,
-          "legendFormat": "Clients",
+          "legendFormat": "Connections",
           "refId": "A"
         }
       ],
-      "title": "Redis Connected Clients",
+      "title": "MS SQL Active Connections",
       "type": "stat"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "fortress-prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "axisBorderShow": false,
-            "axisCenteredZero": false,
-            "axisColorMode": "text",
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "barAlignment": 0,
-            "drawStyle": "line",
-            "fillOpacity": 15,
-            "gradientMode": "none",
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            },
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "pointSize": 5,
-            "scaleDistribution": {
-              "type": "linear"
-            },
-            "showPoints": "never",
-            "spanNulls": false,
-            "stacking": {
-              "group": "A",
-              "mode": "none"
-            },
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          },
-          "mappings": [],
-          "unit": "decbytes"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 6,
-        "w": 5,
-        "x": 4,
-        "y": 10
-      },
-      "id": 9,
-      "options": {
-        "legend": {
-          "calcs": [
-            "last",
-            "max"
-          ],
-          "displayMode": "table",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "single",
-          "sort": "none"
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "fortress-prometheus"
-          },
-          "expr": "sum(redis_memory_used_bytes) or vector(0)",
-          "legendFormat": "Used Memory",
-          "refId": "A"
-        }
-      ],
-      "title": "Redis Memory Utilization",
-      "type": "timeseries"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "fortress-prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "red",
-                "value": null
-              },
-              {
-                "color": "yellow",
-                "value": 80
-              },
-              {
-                "color": "green",
-                "value": 95
-              }
-            ]
-          },
-          "unit": "percent"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 6,
-        "w": 4,
-        "x": 9,
-        "y": 10
-      },
-      "id": 10,
-      "options": {
-        "orientation": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "showThresholdLabels": false,
-        "showThresholdMarkers": true,
-        "text": {}
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "fortress-prometheus"
-          },
-          "expr": "(rate(redis_keyspace_hits_total[1m]) / (rate(redis_keyspace_hits_total[1m]) + rate(redis_keyspace_misses_total[1m]))) * 100 or vector(100)",
-          "instant": true,
-          "legendFormat": "Hit Ratio",
-          "refId": "A"
-        }
-      ],
-      "title": "Redis Cache Hit Ratio",
-      "type": "gauge"
     },
     {
       "datasource": {
@@ -784,7 +633,7 @@
       "gridPos": {
         "h": 6,
         "w": 5,
-        "x": 13,
+        "x": 4,
         "y": 10
       },
       "id": 11,
@@ -809,12 +658,12 @@
             "type": "prometheus",
             "uid": "fortress-prometheus"
           },
-          "expr": "rate(redis_commands_processed_total[1m]) or vector(0)",
-          "legendFormat": "Commands Rate",
+          "expr": "rate(mssql_batch_requests_total[1m]) or rate(mssql_batch_requests[1m]) or vector(0)",
+          "legendFormat": "Batch Requests",
           "refId": "A"
         }
       ],
-      "title": "Redis Operations Rate",
+      "title": "MS SQL Batch Requests",
       "type": "timeseries"
     },
     {
@@ -865,189 +714,18 @@
       },
       "gridPos": {
         "h": 6,
-        "w": 6,
-        "x": 18,
+        "w": 5,
+        "x": 9,
         "y": 10
       },
-      "id": 19,
-      "options": {
-        "legend": {
-          "calcs": [
-            "max",
-            "last"
-          ],
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "none"
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "fortress-prometheus"
-          },
-          "expr": "redis_slowlog_length or vector(0)",
-          "legendFormat": "Slowlog Length",
-          "refId": "A"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "fortress-prometheus"
-          },
-          "expr": "rate(redis_evicted_keys_total[1m]) or vector(0)",
-          "legendFormat": "Evicted Keys/s",
-          "refId": "B"
-        }
-      ],
-      "title": "Redis Slow Queries & Evictions",
-      "type": "timeseries"
-    },
-    {
-      "collapsed": false,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 16
-      },
-      "id": 12,
-      "title": "MongoDB Document DB Health",
-      "type": "row"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "fortress-prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "yellow",
-                "value": 150
-              },
-              {
-                "color": "red",
-                "value": 400
-              }
-            ]
-          },
-          "unit": "none"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 6,
-        "w": 4,
-        "x": 0,
-        "y": 17
-      },
-      "id": 13,
-      "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "orientation": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "textMode": "value"
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "fortress-prometheus"
-          },
-          "expr": "sum(mongodb_connections{state=\"active\"}) or sum(mongodb_connections{state=\"current\"}) or vector(0)",
-          "instant": true,
-          "legendFormat": "Connections",
-          "refId": "A"
-        }
-      ],
-      "title": "MongoDB Connections",
-      "type": "stat"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "fortress-prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "axisBorderShow": false,
-            "axisCenteredZero": false,
-            "axisColorMode": "text",
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "barAlignment": 0,
-            "drawStyle": "line",
-            "fillOpacity": 15,
-            "gradientMode": "none",
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            },
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "pointSize": 5,
-            "scaleDistribution": {
-              "type": "linear"
-            },
-            "showPoints": "never",
-            "spanNulls": false,
-            "stacking": {
-              "group": "A",
-              "mode": "none"
-            },
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          },
-          "mappings": [],
-          "unit": "decbytes"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 6,
-        "w": 5,
-        "x": 4,
-        "y": 17
-      },
-      "id": 14,
+      "id": 9,
       "options": {
         "legend": {
           "calcs": [
             "last",
             "max"
           ],
-          "displayMode": "table",
+          "displayMode": "list",
           "placement": "bottom",
           "showLegend": true
         },
@@ -1062,94 +740,12 @@
             "type": "prometheus",
             "uid": "fortress-prometheus"
           },
-          "expr": "sum(mongodb_memory{type=\"resident\"}) or sum(mongodb_memory) or vector(0)",
-          "legendFormat": "Resident Memory",
+          "expr": "sum(mssql_active_transactions) or vector(0)",
+          "legendFormat": "Transactions",
           "refId": "A"
         }
       ],
-      "title": "MongoDB Memory Usage",
-      "type": "timeseries"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "fortress-prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "axisBorderShow": false,
-            "axisCenteredZero": false,
-            "axisColorMode": "text",
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "barAlignment": 0,
-            "drawStyle": "line",
-            "fillOpacity": 15,
-            "gradientMode": "none",
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            },
-            "lineInterpolation": "smooth",
-            "lineWidth": 2,
-            "pointSize": 5,
-            "scaleDistribution": {
-              "type": "linear"
-            },
-            "showPoints": "never",
-            "spanNulls": false,
-            "stacking": {
-              "group": "A",
-              "mode": "none"
-            },
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          },
-          "mappings": [],
-          "unit": "ops"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 6,
-        "w": 5,
-        "x": 9,
-        "y": 17
-      },
-      "id": 15,
-      "options": {
-        "legend": {
-          "calcs": [
-            "last",
-            "max"
-          ],
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "none"
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "fortress-prometheus"
-          },
-          "expr": "sum by (type) (rate(mongodb_op_counters_total[1m]))",
-          "legendFormat": "{{type}}",
-          "refId": "A"
-        }
-      ],
-      "title": "MongoDB Operations Rate",
+      "title": "MS SQL Active Transactions",
       "type": "timeseries"
     },
     {
@@ -1202,9 +798,9 @@
         "h": 6,
         "w": 5,
         "x": 14,
-        "y": 17
+        "y": 10
       },
-      "id": 20,
+      "id": 19,
       "options": {
         "legend": {
           "calcs": [
@@ -1216,7 +812,7 @@
           "showLegend": true
         },
         "tooltip": {
-          "mode": "single",
+          "mode": "multi",
           "sort": "none"
         }
       },
@@ -1226,12 +822,21 @@
             "type": "prometheus",
             "uid": "fortress-prometheus"
           },
-          "expr": "sum(rate(mongodb_op_latencies_latency_total[1m])) / sum(rate(mongodb_op_latencies_ops_total[1m])) / 1000 or vector(0)",
-          "legendFormat": "Op Latency",
+          "expr": "sum(rate(mssql_lock_wait_time_ms[1m])) or vector(0)",
+          "legendFormat": "Lock Wait Time",
           "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fortress-prometheus"
+          },
+          "expr": "sum(mssql_deadlocks_total) or vector(0)",
+          "legendFormat": "Deadlocks",
+          "refId": "B"
         }
       ],
-      "title": "MongoDB Op Latency",
+      "title": "MS SQL Locks & Deadlocks",
       "type": "timeseries"
     },
     {
@@ -1253,7 +858,7 @@
         "h": 6,
         "w": 5,
         "x": 19,
-        "y": 17
+        "y": 10
       },
       "id": 16,
       "options": {
@@ -1276,12 +881,12 @@
             "type": "prometheus",
             "uid": "fortress-prometheus"
           },
-          "expr": "sum(mongodb_db_share_data_size_bytes) or sum(mongodb_db_share_data_size) or vector(0)",
-          "legendFormat": "Storage Size",
+          "expr": "sum(mssql_database_files_size_bytes) or vector(0)",
+          "legendFormat": "Database Size",
           "refId": "A"
         }
       ],
-      "title": "MongoDB Storage Size",
+      "title": "MS SQL DB Size",
       "type": "stat"
     },
     {
@@ -1290,7 +895,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 23
+        "y": 16
       },
       "id": 21,
       "title": "Database Query Logs (Slow Queries & Errors)",
@@ -1305,7 +910,7 @@
         "h": 8,
         "w": 24,
         "x": 0,
-        "y": 24
+        "y": 17
       },
       "id": 22,
       "options": {
@@ -1324,7 +929,7 @@
             "type": "loki",
             "uid": "fortress-loki"
           },
-          "expr": "{app_name=~\".+\"} |~ \"(?i)duration|slow query|slow statement|deadlock|lock conflict|collscan|database timeout|slowlog|slowlog_length|slow_query\"",
+          "expr": "{app_name=~\".+\"} |~ \"(?i)mysql|mssql|sqlserver|slow query|slow statement|lock wait|deadlock|database timeout|query latency\"",
           "refId": "A"
         }
       ],
@@ -1336,9 +941,8 @@
   "style": "dark",
   "tags": [
     "database",
-    "postgres",
-    "redis",
-    "mongodb"
+    "mysql",
+    "mssql"
   ],
   "time": {
     "from": "now-15m",
@@ -1348,5 +952,5 @@
   "timezone": "browser",
   "title": "Database & Cache Metrics Dashboard",
   "uid": "database-cache-metrics",
-  "version": 2
+  "version": 3
 }

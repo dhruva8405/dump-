@@ -161,27 +161,19 @@ scrape_configs:
       - target_label: __address__
         replacement: local-blackbox:9115
 
-  # ── PostgreSQL Database Metrics ─────────────────────────────
-  - job_name: "postgres"
+  # ── MySQL Database Metrics ──────────────────────────────────
+  - job_name: "mysql"
     scrape_interval: 15s
     static_configs:
-      - targets: ["local-postgres-exporter:9187"]
+      - targets: ["local-mysql-exporter:9104"]
         labels:
           env: "local-dev"
 
-  # ── Redis Cache Metrics ─────────────────────────────────────
-  - job_name: "redis"
+  # ── MS SQL Database Metrics ─────────────────────────────────
+  - job_name: "mssql"
     scrape_interval: 15s
     static_configs:
-      - targets: ["local-redis-exporter:9121"]
-        labels:
-          env: "local-dev"
-
-  # ── MongoDB Document DB Metrics ─────────────────────────────
-  - job_name: "mongodb"
-    scrape_interval: 15s
-    static_configs:
-      - targets: ["local-mongodb-exporter:9216"]
+      - targets: ["local-mssql-exporter:9399"]
         labels:
           env: "local-dev"
 

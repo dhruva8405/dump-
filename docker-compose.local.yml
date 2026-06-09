@@ -164,18 +164,13 @@ services:
       - ./status-page/frontend:/usr/src/app/frontend:ro
       - ./status-page/backend/server.js:/usr/src/app/server.js:ro
 
-  postgres-exporter:
-    container_name: local-postgres-exporter
+  mysql-exporter:
+    container_name: local-mysql-exporter
     ports:
-      - "9187:9187"
+      - "9104:9104"
 
-  redis-exporter:
-    container_name: local-redis-exporter
+  mssql-exporter:
+    container_name: local-mssql-exporter
     ports:
-      - "9121:9121"
-
-  mongodb-exporter:
-    container_name: local-mongodb-exporter
-    ports:
-      - "9216:9216"
+      - "9399:9399"
 

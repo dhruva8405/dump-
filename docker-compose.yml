@@ -191,40 +191,28 @@ services:
       start_period: 20s
 
   # ---------------------------------------------------------------
-  # POSTGRES EXPORTER  v0.15.0
+  # MYSQL EXPORTER  v0.15.0
   # ---------------------------------------------------------------
-  postgres-exporter:
-    image: prometheuscommunity/postgres-exporter:v0.15.0
-    container_name: fortress-postgres-exporter
+  mysql-exporter:
+    image: prom/mysqld-exporter:v0.15.0
+    container_name: fortress-mysql-exporter
     restart: unless-stopped
     networks:
       - fortress
     environment:
-      DATA_SOURCE_NAME: "${POSTGRES_DSN}"
+      DATA_SOURCE_NAME: "${MYSQL_DSN}"
 
   # ---------------------------------------------------------------
-  # REDIS EXPORTER  v1.58.0
+  # MSSQL EXPORTER  v1.3.0
   # ---------------------------------------------------------------
-  redis-exporter:
-    image: oliver006/redis_exporter:v1.58.0
-    container_name: fortress-redis-exporter
+  mssql-exporter:
+    image: danielqsj/mssql-exporter:v1.3.0
+    container_name: fortress-mssql-exporter
     restart: unless-stopped
     networks:
       - fortress
     environment:
-      REDIS_ADDR: "${REDIS_ADDR}"
-
-  # ---------------------------------------------------------------
-  # MONGODB EXPORTER  v0.40
-  # ---------------------------------------------------------------
-  mongodb-exporter:
-    image: percona/mongodb_exporter:0.40
-    container_name: fortress-mongodb-exporter
-    restart: unless-stopped
-    networks:
-      - fortress
-    environment:
-      MONGODB_URI: "${MONGODB_URI}"
+      SQL_SERVER_DSN: "${MSSQL_DSN}"
 
 
 # ==============================================================
