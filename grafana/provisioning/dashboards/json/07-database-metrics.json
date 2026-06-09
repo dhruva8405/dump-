@@ -1283,6 +1283,53 @@
       ],
       "title": "MongoDB Storage Size",
       "type": "stat"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 23
+      },
+      "id": 21,
+      "title": "Database Query Logs (Slow Queries & Errors)",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "loki",
+        "uid": "fortress-loki"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 24
+      },
+      "id": 22,
+      "options": {
+        "dedupStrategy": "none",
+        "enableLogDetails": true,
+        "prettifyLogMessage": false,
+        "showCommonLabels": false,
+        "showLabels": true,
+        "showTime": true,
+        "sortOrder": "Descending",
+        "wrapLogMessage": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "fortress-loki"
+          },
+          "expr": "{app_name=~\".+\"} |~ \"(?i)duration|slow query|slow statement|deadlock|lock conflict|collscan|database timeout|slowlog|slowlog_length|slow_query\"",
+          "refId": "A"
+        }
+      ],
+      "title": "Database Logs — Slow Queries, Conflicts & Timeouts",
+      "type": "logs"
     }
   ],
   "schemaVersion": 38,
