@@ -75,7 +75,12 @@ scrape_configs:
           - "host.docker.internal:9100"
         labels:
           env:      "uat"
-          instance: "uat-linux-server"
+          instance: "uat test server"
+      - targets:
+          - "10.10.63.104:9100"
+        labels:
+          env:      "uat"
+          instance: "QA-UAT-LINUX SERVER"
 
   # ── PM2 Prometheus Exporter ────────────────────────────────
   - job_name: "pm2"
@@ -84,7 +89,12 @@ scrape_configs:
           - "host.docker.internal:9209"
         labels:
           env:      "uat"
-          instance: "uat-linux-server"
+          instance: "uat test server"
+      - targets:
+          - "10.10.63.104:9209"
+        labels:
+          env:      "uat"
+          instance: "QA-UAT-LINUX SERVER"
 
   # ── Blackbox: HTTP Ping / Uptime Monitoring ─────────────────
   # Probes every URL with an HTTP GET every 60s.
