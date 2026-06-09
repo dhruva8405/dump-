@@ -1,0 +1,84 @@
+# ==============================================================
+# File: grafana/provisioning/datasources/datasources.yaml
+# TASK 6 — Grafana datasource provisioning
+# ==============================================================
+
+# WHY:
+# Provisioned datasources are immutable from the UI by default
+# (editable: false) — this prevents operators from accidentally
+# changing the Prometheus URL and breaking all dashboards. POST
+# method for Prometheus is required for long PromQL queries that
+# exceed GET URL length limits (common with 100-server label sets).
+# maxLines: 1000 on Loki prevents the browser from locking up when
+# a log query returns very large result sets.
+
+apiVersion: 1
+
+deleteDatasources:
+  - name: Prometheus
+    orgId: 1
+  - name: Loki
+    orgId: 1
+
+datasources:
+
+  # ── Prometheus (default datasource) ───────────────────────────
+  - name: Prometheus
+    type: prometheus
+    uid: fortress-prometheus
+    access: proxy
+    orgId: 1
+    url: http://prometheus:9090
+    isDefault: true
+    editable: false
+    jsonData:
+      httpMethod: POST
+      timeInterval: "15s"
+      queryTimeout: "120s"
+      exemplarTraceIdDestinations: []
+      prometheusType: Prometheus
+      prometheusVersion: "2.51.0"
+      cacheLevel: "High"
+      disableRecordingRules: false
+      incrementalQueryAlignment: false
+    version: 1
+
+  # ── Loki ───────────────────────────────────────────────────────
+  - name: Loki
+    type: loki
+    uid: fortress-loki
+    access: proxy
+    orgId: 1
+    url: http://loki:3100
+    isDefault: false
+    editable: false
+    jsonData:
+      maxLines: 1000
+      timeout: 60
+      derivedFields:
+        - datasourceUid: fortress-tempo
+          matcherRegex: "traceID=(\\w+)"
+          name: TraceID
+          url: "$${__value.raw}"
+    version: 1
+
+  # ── Tempo (Distributed Tracing) ────────────────────────────────
+  - name: Tempo
+    type: tempo
+    uid: fortress-tempo
+    access: proxy
+    orgId: 1
+    url: http://tempo:3200
+    isDefault: false
+    editable: false
+    jsonData:
+      nodeGraph:
+        enabled: true
+      tracesToLogsV2:
+        datasourceUid: fortress-loki
+        filterByTraceID: false
+        filterBySpanID: false
+        tags: []
+        customQuery: true
+        query: '{app_name="$${__tags.app_name}"} |= "$${__trace.traceId}"'
+    version: 1

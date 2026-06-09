@@ -1,0 +1,28 @@
+groups:
+  - name: anomaly_detection
+    rules:
+      # Recording rule: calculate the 5-minute failure rate.
+      # Bug 6 Fix: probe_success is a GAUGE (0 or 1), NOT a counter.
+      # rate() is mathematically undefined on gauges — it produces nonsensical results.
+      # Correct approach: invert avg_over_time() to get a failure ratio (0.0–1.0).
+      - record: job:probe_failure_ratio:5m
+        expr: 1 - avg_over_time(probe_success{job=~"blackbox_ping|blackbox_synthetic"}[5m])
+
+      # Alerting rule: Fire if the current failure ratio is 3x higher than same time last week.
+      # This is a relative anomaly detector — it ignores normally-noisy apps.
+      - alert: SyntheticFailureAnomaly
+        expr: |
+          job:probe_failure_ratio:5m > 0.1
+          and
+          job:probe_failure_ratio:5m > (job:probe_failure_ratio:5m offset 1w * 3)
+        for: 5m
+        labels:
+          severity: critical
+          alertgroup: anomaly
+        annotations:
+          summary: "Anomaly detected in application health: {{ $labels.instance }}"
+          description: >-
+            The failure ratio for {{ $labels.instance }} is currently
+            {{ $value | printf "%.1f" }}%, which is more than 3x the baseline
+            for this exact time last week. Investigate recent deployments or
+            infrastructure changes.

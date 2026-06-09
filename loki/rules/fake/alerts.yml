@@ -1,0 +1,15 @@
+groups:
+  - name: application_specific_log_alerts
+    rules:
+      - alert: PredictedDatabaseTimeout
+        expr: |
+          sum by (app_name, host, instance) (
+            rate({app_name=~".+", log_type="error"} |~ "(?i)predicted_failure_code|database timeout|deadlock"[1m])
+          ) > 0
+        for: 10s
+        labels:
+          severity: critical
+          alertgroup: app_specific
+        annotations:
+          summary: "Predictive Log Alert Triggered for {{ $labels.app_name }}"
+          description: "A database timeout or predicted failure signature was detected in the logs of application {{ $labels.app_name }} on host {{ $labels.host }}{{ if $labels.instance }} ({{ $labels.instance }}){{ end }}."

@@ -1,0 +1,41 @@
+server:
+  http_listen_port: 9080
+  grpc_listen_port: 0
+
+positions:
+  filename: /tmp/promtail-positions.yaml
+
+clients:
+  # NOTE: If the pharmacy app is running on a DIFFERENT server than the UAT stack,
+  # change 'localhost' below to the IP of the UAT server (e.g. 10.10.10.55).
+  - url: http://localhost:3100/loki/api/v1/push
+
+scrape_configs:
+  - job_name: pharmacy_pm2_logs
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: app_logs
+          env: uat
+          app_name: pharmacy
+          host: pharmacy
+          __path__: /root/.pm2/logs/pharmacy-new-*.log
+
+    pipeline_stages:
+      # Optional: Extract the log level from standard Node.js Winston/Morgan formats
+      - regex:
+          expression: '^\[(?P<timestamp>[^\]]+)\] \[(?P<level>[a-zA-Z]+)\] (?P<msg>.*)$'
+      - labels:
+          level:
+      
+      # Automatically tag whether it is an error log or out log based on the filename
+      - regex:
+          source: filename
+          expression: '.*pharmacy-new-(?P<log_type>[^-]+)-0\.log$'
+      # Map 'err' to 'error' to align with Grafana and Loki rules
+      - template:
+          source: log_type
+          template: '{{ if eq .Value "err" }}error{{ else }}{{ .Value }}{{ end }}'
+      - labels:
+          log_type:

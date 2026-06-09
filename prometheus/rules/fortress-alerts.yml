@@ -1,0 +1,376 @@
+# ==============================================================
+# File: /etc/fortress/prometheus/rules/fortress-alerts.yml
+# TASK 5 — Complete Prometheus alerting rules for Fortress stack
+# ==============================================================
+
+# WHY:
+# Alert groups are separated by concern (node_health, pm2_health,
+# loki_health) so that routing rules in Alertmanager can match on
+# group name for different notification channels. All "for" durations
+# are set conservatively — short enough to catch real incidents
+# (1–2 min for critical) but long enough to avoid alert storms from
+# momentary scrape gaps. printf "%.1f" on $value ensures numeric
+# annotations are readable in email without scientific notation.
+# inhibit_rules in Alertmanager (alertmanager.yml) suppress
+# lower-severity duplicates when HostDown fires.
+
+groups:
+
+  # ============================================================
+  # GROUP: node_health
+  # OS-level health of all 100 application servers
+  # ============================================================
+  - name: node_health
+    interval: 15s
+    rules:
+
+      # ----------------------------------------------------------
+      # HostDown — server completely unreachable
+      # ----------------------------------------------------------
+      - alert: HostDown
+        expr: up{job="node"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          group:    node_health
+        annotations:
+          summary: >-
+            Server {{ $labels.instance }} is DOWN
+          description: >-
+            node_exporter on {{ $labels.instance }} has not responded to
+            Prometheus scrapes for more than 1 minute. The host may be
+            powered off, unreachable on the network, or the node_exporter
+            service may have crashed. Immediate investigation required.
+
+      # ----------------------------------------------------------
+      # HighCPU — sustained CPU saturation
+      # ----------------------------------------------------------
+      - alert: HighCPU
+        expr: >
+          (
+            100 - (
+              avg by(instance) (
+                rate(node_cpu_seconds_total{job="node", mode="idle"}[5m])
+              ) * 100
+            )
+          ) > 90
+        for: 5m
+        labels:
+          severity: warning
+          group:    node_health
+        annotations:
+          summary: >-
+            High CPU usage on {{ $labels.instance }}
+          description: >-
+            CPU utilisation on {{ $labels.instance }} has been above 90%
+            for more than 5 minutes. Current value: {{ $value | printf "%.1f" }}%.
+            Check for runaway PM2 processes or unexpected workloads.
+
+      # ----------------------------------------------------------
+      # HighMemory — sustained memory pressure
+      # ----------------------------------------------------------
+      - alert: HighMemory
+        expr: >
+          (
+            (1 - (node_memory_MemAvailable_bytes{job="node"} / node_memory_MemTotal_bytes{job="node"}))
+            * 100
+          ) > 90
+        for: 5m
+        labels:
+          severity: warning
+          group:    node_health
+        annotations:
+          summary: >-
+            High memory usage on {{ $labels.instance }}
+          description: >-
+            Memory utilisation on {{ $labels.instance }} has been above 90%
+            for more than 5 minutes. Current value: {{ $value | printf "%.1f" }}%.
+            Risk of OOM kill. Check PM2 heap usage and consider restarting
+            memory-leaking processes.
+
+      # ----------------------------------------------------------
+      # DiskSpaceCritical — root filesystem filling up on app servers
+      # ----------------------------------------------------------
+      - alert: DiskSpaceCritical
+        expr: >
+          (
+            (
+              1 - (
+                node_filesystem_avail_bytes{job="node", mountpoint="/", fstype!~"tmpfs|overlay"}
+                / node_filesystem_size_bytes{job="node", mountpoint="/", fstype!~"tmpfs|overlay"}
+              )
+            ) * 100
+          ) > 85
+        for: 10m
+        labels:
+          severity: critical
+          group:    node_health
+        annotations:
+          summary: >-
+            Root disk critically full on {{ $labels.instance }}
+          description: >-
+            The root filesystem on {{ $labels.instance }} is
+            {{ $value | printf "%.1f" }}% full (threshold: 85%).
+            PM2 log rotation may have failed or the app is generating
+            excessive temporary files. Free space immediately to prevent
+            service outages.
+
+      # ----------------------------------------------------------
+      # ManagementServerDiskFull — /data volume on the central server
+      # WHY: /data holds all Prometheus TSDB and Loki chunks.
+      # Filling it causes both metrics and log ingestion to stop.
+      # ----------------------------------------------------------
+      - alert: ManagementServerDiskFull
+        expr: >
+          (
+            (
+              1 - (
+                node_filesystem_avail_bytes{job="node", mountpoint="/data", fstype!~"tmpfs|overlay"}
+                / node_filesystem_size_bytes{job="node", mountpoint="/data", fstype!~"tmpfs|overlay"}
+              )
+            ) * 100
+          ) > 75
+        for: 10m
+        labels:
+          severity: critical
+          group:    node_health
+        annotations:
+          summary: >-
+            FORTRESS /data disk is filling up on {{ $labels.instance }}
+          description: >-
+            The /data mount on the management server ({{ $labels.instance }})
+            is {{ $value | printf "%.1f" }}% full (threshold: 75%).
+            Prometheus TSDB or Loki chunk storage is at risk. Review retention
+            settings or extend the disk immediately. This will halt metric
+            and log ingestion if not resolved.
+
+  # ============================================================
+  # GROUP: pm2_health
+  # PM2 process manager health on all 100 app servers
+  # ============================================================
+  - name: pm2_health
+    interval: 15s
+    rules:
+
+      # ----------------------------------------------------------
+      # PM2ProcessDown — a PM2-managed process has stopped
+      # ----------------------------------------------------------
+      - alert: PM2ProcessDown
+        expr: pm2_process_status{job="pm2"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          group:    pm2_health
+        annotations:
+          summary: >-
+            PM2 process down on {{ $labels.instance }}
+          description: >-
+            PM2 process "{{ $labels.name }}" on {{ $labels.instance }}
+            has been in stopped/errored state for more than 2 minutes.
+            This may be causing patient-facing service disruption.
+            Check PM2 logs: pm2 logs {{ $labels.name }} --lines 100
+
+      # ----------------------------------------------------------
+      # PM2HighRestarts — process is crash-looping
+      # ----------------------------------------------------------
+      - alert: PM2HighRestarts
+        expr: increase(pm2_restart_count_total{job="pm2"}[1h]) > 5
+        for: 0m
+        labels:
+          severity: warning
+          group:    pm2_health
+        annotations:
+          summary: >-
+            PM2 process crash-looping on {{ $labels.instance }}
+          description: >-
+            PM2 process "{{ $labels.name }}" on {{ $labels.instance }}
+            has restarted {{ $value | printf "%.0f" }} times in the last hour
+            (threshold: 5). This indicates an application error that PM2
+            cannot recover from automatically. Review application logs
+            immediately.
+
+      # ----------------------------------------------------------
+      # PM2HighLoopLatency — Node.js event loop is blocked
+      # ----------------------------------------------------------
+      - alert: PM2HighLoopLatency
+        expr: pm2_loop_latency_ms{job="pm2"} > 200
+        for: 5m
+        labels:
+          severity: warning
+          group:    pm2_health
+        annotations:
+          summary: >-
+            High Node.js event loop latency on {{ $labels.instance }}
+          description: >-
+            PM2 process "{{ $labels.name }}" on {{ $labels.instance }}
+            has an event loop latency of {{ $value | printf "%.1f" }}ms
+            (threshold: 200ms) for more than 5 minutes. This may indicate
+            a CPU-bound operation, excessive synchronous code, or a
+            memory pressure situation blocking garbage collection.
+
+  # ============================================================
+  # GROUP: loki_health
+  # Log pipeline health — Promtail agents and Loki ingestion
+  # ============================================================
+  - name: loki_health
+    interval: 30s
+    rules:
+
+      # ----------------------------------------------------------
+      # PromtailDown — log agent unreachable on an app server
+      # ----------------------------------------------------------
+      - alert: PromtailDown
+        expr: up{job="promtail"} == 0
+        for: 5m
+        labels:
+          severity: warning
+          group:    loki_health
+        annotations:
+          summary: >-
+            Promtail agent down on {{ $labels.instance }}
+          description: >-
+            The Promtail log shipping agent on {{ $labels.instance }}
+            has been unreachable for more than 5 minutes. Logs from this
+            server are NOT being shipped to Loki. PHI audit trail is
+            incomplete. Restart promtail: systemctl restart promtail
+
+      # ----------------------------------------------------------
+      # LogIngestionStopped — logs have completely stopped flowing
+      # from a specific host for 10 minutes
+      # WHY: A rate of 0 per-host is a stronger signal than Promtail
+      # being down — it catches cases where Promtail is running but
+      # the target log file has been rotated away or permissions changed.
+      # ----------------------------------------------------------
+      - alert: LogIngestionStopped
+        expr: >
+          sum by(host) (
+            rate(loki_ingester_streams_created_total[10m])
+          ) == 0
+          or
+          (
+            absent(
+              sum by(host) (rate(loki_ingester_streams_created_total[10m]))
+            )
+          )
+        for: 10m
+        labels:
+          severity: critical
+          group:    loki_health
+        annotations:
+          summary: >-
+            Log ingestion has stopped for host {{ $labels.host }}
+          description: >-
+            Zero log lines have been received from host {{ $labels.host }}
+            for more than 10 minutes. This may indicate a Promtail failure,
+            log file permission issue, or PM2 log rotation misconfiguration.
+            The HIPAA audit trail for this server is currently incomplete.
+
+  # ============================================================
+  # GROUP: blackbox_health
+  # External and Internal Ping/HTTP monitoring
+  # ============================================================
+  - name: blackbox_health
+    interval: 30s
+    rules:
+
+      # ----------------------------------------------------------
+      # EndpointDown — website completely unreachable
+      # ----------------------------------------------------------
+      - alert: EndpointDown
+        expr: probe_success{job="blackbox_ping"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          group: blackbox_health
+        annotations:
+          summary: >-
+            Website {{ $labels.instance }} is DOWN
+          description: >-
+            The HTTP probe for {{ $labels.instance }} has been failing for
+            more than 2 minutes. The website may be down, the server may
+            be unreachable, or a firewall rule may be blocking traffic.
+            Immediate investigation required.
+
+      # ----------------------------------------------------------
+      # SlowResponse — website is up but responding slowly
+      # ----------------------------------------------------------
+      - alert: SlowResponse
+        expr: probe_duration_seconds{job="blackbox_ping"} > 3
+        for: 5m
+        labels:
+          severity: warning
+          group: blackbox_health
+        annotations:
+          summary: >-
+            Slow response from {{ $labels.instance }}
+          description: >-
+            {{ $labels.instance }} is responding in
+            {{ $value | printf "%.2f" }}s (threshold: 3s).
+            This may indicate a performance issue, overloaded server,
+            or network congestion.
+
+  # ============================================================
+  # GROUP: ssl_health
+  # SSL Certificate expiry monitoring for all 37 HTTPS domains
+  # ============================================================
+  - name: ssl_health
+    interval: 5m
+    rules:
+
+      # ----------------------------------------------------------
+      # SSLCertExpiringSoon — less than 30 days remaining
+      # ----------------------------------------------------------
+      - alert: SSLCertExpiringSoon
+        expr: >
+          (probe_ssl_earliest_cert_expiry{job="blackbox_ssl"} - time()) / 86400 < 30
+        for: 1h
+        labels:
+          severity: warning
+          group: ssl_health
+        annotations:
+          summary: >-
+            SSL certificate expiring soon for {{ $labels.instance }}
+          description: >-
+            The SSL certificate for {{ $labels.instance }} will expire in
+            {{ $value | printf "%.0f" }} days. Renew immediately to prevent
+            browser security warnings and patient-facing service disruption.
+            Use certbot or your CA panel to renew.
+
+      # ----------------------------------------------------------
+      # SSLCertExpiryCritical — less than 7 days remaining
+      # ----------------------------------------------------------
+      - alert: SSLCertExpiryCritical
+        expr: >
+          (probe_ssl_earliest_cert_expiry{job="blackbox_ssl"} - time()) / 86400 < 7
+        for: 10m
+        labels:
+          severity: fatal
+          group: ssl_health
+        annotations:
+          summary: >-
+            CRITICAL: SSL certificate expiring in < 7 days for {{ $labels.instance }}
+          description: >-
+            The SSL certificate for {{ $labels.instance }} expires in
+            {{ $value | printf "%.0f" }} days. ALL HTTPS traffic to this
+            domain will fail with a security error when it expires.
+            Renew the certificate IMMEDIATELY.
+
+      # ----------------------------------------------------------
+      # SSLCertExpired — certificate has already expired
+      # ----------------------------------------------------------
+      - alert: SSLCertExpired
+        expr: >
+          (probe_ssl_earliest_cert_expiry{job="blackbox_ssl"} - time()) / 86400 < 0
+        for: 1m
+        labels:
+          severity: fatal
+          group: ssl_health
+        annotations:
+          summary: >-
+            SSL certificate EXPIRED for {{ $labels.instance }}
+          description: >-
+            The SSL certificate for {{ $labels.instance }} has EXPIRED.
+            All browsers are blocking access to this site. Certificate
+            renewal must happen within the next 10 minutes to restore
+            patient-facing services.
+

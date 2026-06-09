@@ -1,0 +1,63 @@
+# ==============================================================
+# File: grafana/ldap.toml
+# TASK 6 — Grafana LDAP / Active Directory authentication
+# ==============================================================
+
+# WHY:
+# start_tls: true on port 389 (STARTTLS) is chosen over plain LDAP
+# (no encryption) and LDAPS/636 because the hospital's internal AD
+# may not have a valid TLS cert on 636, but STARTTLS upgrades the
+# connection in-place and still provides wire encryption. The bind
+# DN and password are loaded from the environment variable
+# GF_AUTH_LDAP_BIND_PASSWORD (set in docker-compose.yml env block),
+# never written to this file. Group mappings enforce least-privilege:
+# only members of explicit AD groups receive Grafana access —
+# no group membership = login denied. This satisfies HIPAA
+# §164.312(a)(1) unique user identification requirements.
+
+[[servers]]
+host            = "ldap.hospital.internal"
+port            = 389
+use_ssl         = false
+start_tls       = true
+ssl_skip_verify = false
+
+# CA certificate for validating the LDAP server's TLS cert
+# Place the hospital root CA PEM here (mandatory for start_tls)
+tls_ciphers     = ["TLS_AES_256_GCM_SHA384", "TLS_CHACHA20_POLY1305_SHA256"]
+min_tls_version = "TLS1.2"
+
+# Service account for bind — password injected via GF_AUTH_LDAP_BIND_PASSWORD env var
+bind_dn       = "CN=grafana-svc,OU=ServiceAccounts,DC=hospital,DC=internal"
+bind_password = "${GF_AUTH_LDAP_BIND_PASSWORD}"
+
+# Search configuration
+search_base_dns = ["OU=Staff,DC=hospital,DC=internal"]
+search_filter   = "(sAMAccountName=%s)"
+
+# Attribute mapping
+[servers.attributes]
+name      = "givenName"
+surname   = "sn"
+username  = "sAMAccountName"
+member_of = "memberOf"
+email     = "mail"
+
+# ── Group → Role mappings ──────────────────────────────────────
+# WHY: Explicit group allowlist — users NOT in any listed group
+# are denied access entirely (Grafana default behaviour).
+# Three tiers: Admin (full control), Editor (can save dashboards),
+# Viewer (read-only — suitable for clinicians and auditors).
+
+[[servers.group_mappings]]
+group_dn = "CN=Grafana-Admins,OU=Groups,DC=hospital,DC=internal"
+org_role = "Admin"
+grafana_admin = true     # Also grants server-wide Grafana Admin
+
+[[servers.group_mappings]]
+group_dn = "CN=Grafana-DevOps,OU=Groups,DC=hospital,DC=internal"
+org_role = "Editor"
+
+[[servers.group_mappings]]
+group_dn = "CN=Grafana-ReadOnly,OU=Groups,DC=hospital,DC=internal"
+org_role = "Viewer"

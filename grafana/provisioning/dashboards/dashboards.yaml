@@ -1,0 +1,29 @@
+# ==============================================================
+# File: grafana/provisioning/dashboards/dashboards.yaml
+# TASK 6 — Grafana dashboard provider provisioning
+# ==============================================================
+
+# WHY:
+# updateIntervalSeconds: 30 means Grafana polls the JSON directory
+# every 30 seconds — new dashboards dropped into the json/ folder
+# appear automatically without a Grafana restart. disableDeletion: true
+# prevents an operator from accidentally deleting a provisioned
+# dashboard from the UI (it would just reappear anyway, but prevents
+# confusion). allowUiUpdates: false forces all dashboard changes to go
+# through version-controlled JSON files, not the live editor — this
+# is the correct change-management approach for a HIPAA environment.
+
+apiVersion: 1
+
+providers:
+  - name: "Fortress Dashboards"
+    orgId: 1
+    folder: "Fortress"
+    folderUid: "fortress-main"
+    type: file
+    disableDeletion: true
+    updateIntervalSeconds: 30
+    allowUiUpdates: false
+    options:
+      path: /etc/grafana/provisioning/dashboards/json
+      foldersFromFilesStructure: false

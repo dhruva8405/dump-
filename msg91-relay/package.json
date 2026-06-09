@@ -1,0 +1,13 @@
+{
+  "name": "email-relay",
+  "version": "2.0.0",
+  "description": "SMTP email relay for Alertmanager webhook notifications",
+  "main": "relay.js",
+  "scripts": {
+    "start": "node relay.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "nodemailer": "8.0.10"
+  }
+}

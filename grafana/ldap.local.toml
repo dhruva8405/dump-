@@ -1,0 +1,23 @@
+# ==============================================================
+# File: grafana/ldap.local.toml
+# No-op LDAP config for local testing — LDAP is disabled via env var
+# This file is mounted to satisfy the volume mount but is never read
+# because GF_AUTH_LDAP_ENABLED=false in docker-compose.local.yml
+# ==============================================================
+
+[[servers]]
+host            = "localhost"
+port            = 389
+use_ssl         = false
+start_tls       = false
+bind_dn         = ""
+bind_password   = ""
+search_base_dns = ["DC=local,DC=test"]
+search_filter   = "(sAMAccountName=%s)"
+
+[servers.attributes]
+name      = "givenName"
+surname   = "sn"
+username  = "sAMAccountName"
+member_of = "memberOf"
+email     = "mail"

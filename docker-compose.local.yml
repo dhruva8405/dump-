@@ -1,0 +1,181 @@
+# ==============================================================
+# File: docker-compose.local.yml
+# LOCAL WINDOWS 11 TESTING OVERRIDE — NOT FOR PRODUCTION
+#
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.local.yml up -d
+#
+# What this override changes vs production:
+#   - Bind mounts → named Docker volumes (no /data/ path issues on Windows)
+#   - Ports exposed on 0.0.0.0 instead of 127.0.0.1 (accessible from browser)
+#   - LDAP auth disabled (replaced with basic admin login)
+#   - Loki auth_enabled: false kept (single tenant, fine for local)
+#   - Container names prefixed with "local-" to avoid confusion
+#   - Alertmanager SMTP disabled (no mail server locally)
+# ==============================================================
+
+# version key removed — obsolete in Docker Compose v2
+
+volumes:
+  prometheus_local:
+  grafana_local:
+  loki_local:
+  alertmanager_local:
+  minio_local:
+
+services:
+
+  prometheus:
+    container_name: local-prometheus
+    # ports: not overridden — base 127.0.0.1:9090 is accessible via Docker Desktop on Windows
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - prometheus_local:/prometheus
+      # Config files mounted from the project directory (Windows paths work here)
+      # Use local config (targets WSL2 via host.docker.internal)
+      - ./prometheus/prometheus.local.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/rules:/etc/prometheus/rules:ro
+
+  grafana:
+    image: grafana/grafana:10.4.2
+    container_name: local-grafana
+    ports:
+      - "3001:3000"   # 3001 avoids clash with native Grafana on 3000
+    volumes:
+      - grafana_local:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/ldap.local.toml:/etc/grafana/ldap.toml:ro
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_AUTH_BASIC_ENABLED: "true"
+      GF_AUTH_LDAP_ENABLED: "false"
+      GF_SECURITY_ADMIN_USER: "admin"
+      GF_SECURITY_ADMIN_PASSWORD: "YOUR_SECURE_PASSWORD"
+      GF_SECURITY_SECRET_KEY: "YOUR_SECRET_KEY"
+      GF_SECURITY_COOKIE_SECURE: "false"
+      GF_SERVER_DOMAIN: "localhost"
+      GF_SERVER_ROOT_URL: "http://localhost:3001"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_SMTP_ENABLED: "false"
+    env_file: []
+
+  loki:
+    image: grafana/loki:2.9.5
+    container_name: local-loki
+    networks:
+      - fortress
+    volumes:
+      - loki_local:/loki
+      - ./loki/loki-config.yml:/etc/loki/local-config.yaml:ro
+      - ./loki/rules:/etc/loki/rules:ro
+
+  alertmanager:
+    container_name: local-alertmanager
+    volumes:
+      - alertmanager_local:/alertmanager
+      - ./alertmanager/alertmanager.local.yml:/etc/alertmanager/alertmanager.yml:ro
+    env_file:
+      - .env.local      # overrides /opt/fortress/.env from base file
+    environment:
+      ALERTMANAGER_SMTP_AUTH_PASSWORD: "not-used-locally"
+      ALERTMANAGER_WEBHOOK_TOKEN: "not-used-locally"
+
+  blackbox:
+    image: prom/blackbox-exporter:v0.25.0
+    container_name: local-blackbox
+    networks:
+      - fortress
+    ports:
+      - "9115:9115"
+    volumes:
+      - ./blackbox/blackbox.yml:/etc/blackbox_exporter/config.yml:ro
+
+  msg91-relay:
+    build: 
+      context: ./msg91-relay
+    container_name: local-msg91-relay
+    networks:
+      - fortress
+    ports:
+      - "8080:8080"
+
+  minio:
+    image: minio/minio:latest
+    container_name: local-minio
+    networks:
+      - fortress
+    environment:
+      - MINIO_ROOT_USER=minioadmin
+      - MINIO_ROOT_PASSWORD=minioadmin
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_local:/data
+
+  minio-create-bucket:
+    image: minio/mc
+    container_name: local-minio-setup
+    networks:
+      - fortress
+    depends_on:
+      - minio
+    entrypoint: >
+      /bin/sh -c "
+      /usr/bin/mc alias set myminio http://minio:9000 minioadmin minioadmin;
+      /usr/bin/mc mb myminio/loki-data || true;
+      /usr/bin/mc anonymous set public myminio/loki-data || true;
+      exit 0;
+      "
+
+  tempo:
+    image: grafana/tempo:latest
+    container_name: local-tempo
+    networks:
+      - fortress
+    command: [ "-config.file=/etc/tempo.yml" ]
+    volumes:
+      - ./tempo/tempo.yml:/etc/tempo.yml:ro
+    ports:
+      - "3200:3200"   # tempo
+      - "4317:4317"  # otlp grpc
+
+  auto-healer:
+    build: 
+      context: ./auto-healer
+    container_name: local-auto-healer
+    networks:
+      - fortress
+    ports:
+      - "8081:8081"
+
+  status-page:
+    build:
+      context: ./status-page/backend
+    container_name: local-status-page
+    networks:
+      - fortress
+    ports:
+      - "8082:8080"
+    volumes:
+      - ./status-page/frontend:/usr/src/app/frontend:ro
+      - ./status-page/backend/server.js:/usr/src/app/server.js:ro
+
+  postgres-exporter:
+    container_name: local-postgres-exporter
+    ports:
+      - "9187:9187"
+
+  redis-exporter:
+    container_name: local-redis-exporter
+    ports:
+      - "9121:9121"
+
+  mongodb-exporter:
+    container_name: local-mongodb-exporter
+    ports:
+      - "9216:9216"
+

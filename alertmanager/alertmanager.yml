@@ -1,0 +1,93 @@
+# ==============================================================
+# File: /etc/fortress/alertmanager/alertmanager.yml
+# Alertmanager v0.27.0 — email + internal webhook routing
+# ==============================================================
+
+# WHY:
+# SMTP credentials reference environment variables set at container
+# launch — never embedded in this file. The route tree separates
+# critical alerts (immediate page via internal incident system) from
+# warning-severity alerts (email digest). continue: true ensures
+# critical alerts ALSO reach the email receiver for audit logging,
+# satisfying HIPAA audit-trail requirements. group_by includes
+# 'severity' so a single fired alert does not suppress others of a
+# different severity level from the same instance.
+
+global:
+  resolve_timeout: 5m
+  smtp_smarthost: "smtp.hospital.internal:587"
+  smtp_from: "fortress-alerts@hospital.internal"
+  smtp_auth_username: "fortress-alerts@hospital.internal"
+  smtp_auth_password: "${ALERTMANAGER_SMTP_AUTH_PASSWORD}"
+  smtp_require_tls: true
+
+templates:
+  - '/etc/alertmanager/templates/*.tmpl'
+
+route:
+  receiver: "ops-email"
+  group_by: ['alertname', 'instance', 'severity']
+  group_wait:      30s
+  group_interval:  5m
+  repeat_interval: 3h
+
+  routes:
+    # Fatal alerts → auto-healer webhook + email audit trail
+    # Bug 9 Fix: 'fatal' severity was unmatched — fell through to email only,
+    # meaning the auto-healer NEVER received fatal alerts.
+    - matchers:
+        - severity="fatal"
+      receiver: "incident-webhook"
+      group_wait: 5s
+      repeat_interval: 15m
+      continue: true   # also sends to ops-email below for audit logging
+
+    # Critical alerts → webhook + email
+    - matchers:
+        - severity="critical"
+      receiver: "incident-webhook"
+      group_wait: 10s
+      repeat_interval: 30m
+      continue: true
+
+    # Warning alerts → email only with relaxed repeat
+    - matchers:
+        - severity="warning"
+      receiver: "ops-email"
+      repeat_interval: 4h
+
+receivers:
+  - name: "ops-email"
+    email_configs:
+      - to: "devops@hospital.internal"
+        send_resolved: true
+        headers:
+          Subject: "[FORTRESS {{ .Status | toUpper }}] {{ .GroupLabels.alertname }} — {{ .GroupLabels.instance }}"
+        html: |
+          <h3>Fortress Alert — {{ .GroupLabels.alertname }}</h3>
+          {{ range .Alerts }}
+          <p><b>Instance:</b> {{ .Labels.instance }}<br>
+          <b>Severity:</b> {{ .Labels.severity }}<br>
+          <b>Summary:</b> {{ .Annotations.summary }}<br>
+          <b>Description:</b> {{ .Annotations.description }}<br>
+          <b>Started:</b> {{ .StartsAt }}<br>
+          {{ if .EndsAt }}<b>Resolved:</b> {{ .EndsAt }}{{ end }}
+          </p>
+          {{ end }}
+
+  - name: "incident-webhook"
+    webhook_configs:
+      - url: "http://incident-system.hospital.internal/api/v1/alerts"
+        send_resolved: true
+        http_config:
+          bearer_token: "${ALERTMANAGER_WEBHOOK_TOKEN}"
+        max_alerts: 50
+
+inhibit_rules:
+  # If HostDown fires, suppress lower-severity alerts for same instance
+  # so engineers aren't flooded with PM2/disk/memory alerts when the host is simply offline.
+  - source_matchers:
+      - alertname="HostDown"
+    target_matchers:
+      - severity=~"warning|info"
+    equal: ['instance']

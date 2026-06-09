@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Status | Observability</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Google Fonts for Premium Typography -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Outfit:wght@500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        
+        <header>
+            <div class="logo">
+                <div class="pulse-ring"></div>
+                <h1>Dalvkot Systems Status</h1>
+            </div>
+            <p id="last-updated" class="timestamp">Last Updated: Loading...</p>
+        </header>
+
+        <main>
+            <!-- Global Status Banner -->
+            <section id="global-banner" class="banner banner-loading">
+                <h2 id="global-status-text">Checking systems...</h2>
+            </section>
+
+            <!-- Key Metrics Cards -->
+            <section class="metrics-grid">
+                <div class="metric-card">
+                    <span class="metric-title">24h System Uptime</span>
+                    <h3 id="metric-uptime" class="metric-value">...</h3>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-title">Average Response Time</span>
+                    <h3 id="metric-latency" class="metric-value">...</h3>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-title">Active Incidents</span>
+                    <h3 id="metric-incidents" class="metric-value">...</h3>
+                </div>
+            </section>
+
+            <!-- Services List -->
+            <section class="services-container">
+                <div class="section-header">
+                    <h3>Infrastructure</h3>
+                    <div class="line"></div>
+                </div>
+                <div id="infrastructure-list" class="service-list">
+                    <!-- Infrastructure injected here -->
+                    <div class="skeleton"></div>
+                    <div class="skeleton"></div>
+                </div>
+
+                <div class="section-header">
+                    <h3>Applications</h3>
+                    <div class="line"></div>
+                </div>
+                <div id="application-list" class="service-list">
+                    <!-- Applications injected here -->
+                    <div class="skeleton"></div>
+                    <div class="skeleton"></div>
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            <p>Powered by Observability Engine. Monitored 24/7.</p>
+        </footer>
+
+    </div>
+    
+    <script src="app.js"></script>
+</body>
+</html>

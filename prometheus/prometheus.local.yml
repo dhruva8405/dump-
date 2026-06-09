@@ -1,0 +1,233 @@
+# ==============================================================
+# File: prometheus/prometheus.local.yml
+# Prometheus scrape config for LOCAL WINDOWS 11 TESTING
+# ==============================================================
+
+global:
+  scrape_interval:     15s
+  evaluation_interval: 15s
+  external_labels:
+    env:     "local-dev"
+    site:    "windows-test"
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]
+
+rule_files:
+  - "/etc/prometheus/rules/*.yml"
+
+scrape_configs:
+
+  # ── Prometheus self-monitoring ─────────────────────────────
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]
+        labels:
+          env: "local-dev"
+
+  # ── Alertmanager ───────────────────────────────────────────
+  - job_name: "alertmanager"
+    static_configs:
+      - targets: ["alertmanager:9093"]
+        labels:
+          env: "local-dev"
+
+  # ── Grafana (native on Windows host) ───────────────────────
+  - job_name: "grafana"
+    static_configs:
+      - targets: ["host.docker.internal:3000"]
+        labels:
+          env: "local-dev"
+
+  # ── Loki ───────────────────────────────────────────────────
+  - job_name: "loki"
+    static_configs:
+      - targets: ["loki:3100"]
+        labels:
+          env: "local-dev"
+
+  # ── Node.js test app (prom-client /metrics) ────────────────
+  # Start with: cd test-app && npm install && node app.js
+  # Feeds Grafana dashboard 11159 (NodeJS Application Dashboard)
+  - job_name: "nodejs_app"
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["host.docker.internal:3001"]
+        labels:
+          env: "local-dev"
+
+  # ── Windows OS metrics (windows_exporter MSI) ─────────────
+  # Installed via MSI — runs as a Windows Service on port 9182 automatically.
+  # No manual start needed.
+  - job_name: "windows"
+    static_configs:
+      - targets: ["host.docker.internal:9182"]
+        labels:
+          env:      "local-dev"
+          instance: "windows-host"
+
+  # ── node_exporter (Linux Host Metrics) ─────────────────────
+  - job_name: "node"
+    static_configs:
+      - targets: ["host.docker.internal:9100"]
+        labels:
+          env:      "uat"
+          instance: "uat-linux-server"
+
+  # ── PM2 Prometheus Exporter ────────────────────────────────
+  - job_name: "pm2"
+    static_configs:
+      - targets: ["host.docker.internal:9209"]
+        labels:
+          env:      "uat"
+          instance: "uat-linux-server"
+
+  # ── Blackbox: HTTP Ping / Uptime Monitoring ─────────────────
+  # Probes every URL with an HTTP GET every 60s.
+  # Feeds: probe_success, probe_duration_seconds
+  # Dashboard: Ping Health / Uptime Dashboard
+  - job_name: "blackbox_ping"
+    scrape_interval: 1m
+    scrape_timeout: 45s
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    static_configs:
+      - targets:
+        - https://www.pujanpujari.com/
+        - https://vasa.ac.in/
+        - https://vims.ac.in/
+        - https://vins.ac.in/
+        - https://vids.ac.in/
+        - https://vymak.ac.in/
+        - https://vymakallied.com/
+        - https://vymakphysio.com/
+        - https://vymakdegree.com/
+        - https://asthracare.com/
+        - https://teatribe.in/
+        - https://vil.ac.in/
+        - https://vydehiphysiotherapy.ac.in/
+        - https://dalvkotpharma.com/
+        - https://dwcare.in/
+        - https://sbskm.com/
+        - https://vip.ac.in/
+        - https://vindoos.com/
+        - https://dalvkot.com/
+        - https://vydehicancercenter.com/
+        - https://vydehiayurveda.com/
+        - https://vshhospital.com/
+        - https://civildiagnostics.com/
+        - https://edisonfilmacademy.com/
+        - https://janasurya.com/
+        - https://dalvkotbiofuels.com/
+        - http://dti.rocks/
+        - https://urologydoctor.in/
+        - https://roboticurology.in/
+        - https://savarproduction.com/
+        - https://dalvkotstudios.com/
+        - https://sitams.ac.in/
+        - https://dalvkotinfotech.com/
+        - http://sharanfoundation.com/
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: local-blackbox:9115
+
+  # ── Blackbox: SSL Certificate Expiry Monitoring ──────────────
+  # Scrapes every 5m — cert expiry doesn't change frequently.
+  # Key metric: probe_ssl_earliest_cert_expiry (Unix timestamp)
+  # Alert fires when < 30 days remain.
+  # HTTP-only URLs excluded (no cert to check).
+  - job_name: "blackbox_ssl"
+    scrape_interval: 1m
+    scrape_timeout: 45s
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    static_configs:
+      - targets:
+        - https://www.pujanpujari.com/
+        - https://vasa.ac.in/
+        - https://vims.ac.in/
+        - https://vins.ac.in/
+        - https://vids.ac.in/
+        - https://vymak.ac.in/
+        - https://vymakallied.com/
+        - https://vymakphysio.com/
+        - https://vymakdegree.com/
+        - https://asthracare.com/
+        - https://teatribe.in/
+        - https://vil.ac.in/
+        - https://vydehiphysiotherapy.ac.in/
+        - https://dalvkotpharma.com/
+        - https://dwcare.in/
+        - https://sbskm.com/
+        - https://vip.ac.in/
+        - https://vindoos.com/
+        - https://dalvkot.com/
+        - https://vydehicancercenter.com/
+        - https://vydehiayurveda.com/
+        - https://vshhospital.com/
+        - https://civildiagnostics.com/
+        - https://edisonfilmacademy.com/
+        - https://janasurya.com/
+        - https://dalvkotbiofuels.com/
+        - https://urologydoctor.in/
+        - https://roboticurology.in/
+        - https://savarproduction.com/
+        - https://dalvkotstudios.com/
+        - https://sitams.ac.in/
+        - https://dalvkotinfotech.com/
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: local-blackbox:9115
+
+  # ── Synthetic User Journey (HTTP POST) ──────────────────────
+  - job_name: 'blackbox_synthetic'
+    metrics_path: /probe
+    params:
+      module: [synthetic_login_check]
+    static_configs:
+      - targets:
+        - http://host.docker.internal:3001/api/login
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: local-blackbox:9115
+
+  # ── PostgreSQL Database Metrics ─────────────────────────────
+  - job_name: "postgres"
+    scrape_interval: 15s
+    static_configs:
+      - targets: ["local-postgres-exporter:9187"]
+        labels:
+          env: "local-dev"
+
+  # ── Redis Cache Metrics ─────────────────────────────────────
+  - job_name: "redis"
+    scrape_interval: 15s
+    static_configs:
+      - targets: ["local-redis-exporter:9121"]
+        labels:
+          env: "local-dev"
+
+  # ── MongoDB Document DB Metrics ─────────────────────────────
+  - job_name: "mongodb"
+    scrape_interval: 15s
+    static_configs:
+      - targets: ["local-mongodb-exporter:9216"]
+        labels:
+          env: "local-dev"
+
