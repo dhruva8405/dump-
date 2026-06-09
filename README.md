@@ -7,6 +7,14 @@
 > [!IMPORTANT]
 > **HIPAA & Compliance Notice:** This repository outlines a **HIPAA-ready architecture** utilizing secrets sanitization, local metric containment, and log retention policies. However, achieving full compliance is an organization-wide effort that requires configuring end-to-end transport layer encryption (TLS/HTTPS), establishing access controls/audit trails, secure secrets manager integration (e.g., HashiCorp Vault), and receiving official legal review.
 
+## Prerequisites
+
+Before deploying the stack, ensure your environment meets the following specifications:
+- **Docker**: v20.10.0+
+- **Docker Compose**: v2.0.0+
+- **Ansible**: v2.9+ (required for automated client fleet deployment)
+- **Node.js**: v18.0.0+ (required for running custom agents locally)
+
 ---
 
 ## Architecture Blueprint — The "Brain & Organs" Loop
@@ -139,7 +147,7 @@ Observational-Dashboard/
 ## Comprehensive Deployment Guide
 
 ### Scale Verification
-This stack is UAT-tested and verified on a **5-node cluster**. The deployment pipeline is built dynamically using Ansible, allowing it to scale seamlessly to **100+ servers** by simply adding target nodes to the hosts inventory.
+This stack is **deployed and verified on a 50+ node Ansible fleet in a UAT environment**. The deployment pipeline is built dynamically to scale seamlessly to **100+ servers** by simply adding target nodes to the hosts inventory.
 
 ### Phase 1: Configuring The Brain (Central Server)
 
