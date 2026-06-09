@@ -32,12 +32,12 @@
             "type": "prometheus",
             "uid": "fortress-prometheus"
           },
-          "expr": "pm2_memory{instance=~\"$instance\"}",
+          "expr": "pm2_memory{instance=~\"$instance\", name=~\"$apps\"}",
           "legendFormat": "{{name}} Memory",
           "refId": "A"
         }
       ],
-      "title": "PM2 Application Memory",
+      "title": "PM2 Application Memory — $apps ($instance)",
       "type": "timeseries"
     },
     {
@@ -65,12 +65,12 @@
             "type": "prometheus",
             "uid": "fortress-prometheus"
           },
-          "expr": "pm2_cpu{instance=~\"$instance\"}",
+          "expr": "pm2_cpu{instance=~\"$instance\", name=~\"$apps\"}",
           "legendFormat": "{{name}} CPU %",
           "refId": "A"
         }
       ],
-      "title": "PM2 Application CPU Usage",
+      "title": "PM2 Application CPU Usage — $apps ($instance)",
       "type": "timeseries"
     },
     {
@@ -98,12 +98,12 @@
             "type": "prometheus",
             "uid": "fortress-prometheus"
           },
-          "expr": "pm2_restarts{instance=~\"$instance\"}",
+          "expr": "pm2_restarts{instance=~\"$instance\", name=~\"$apps\"}",
           "legendFormat": "{{name}} Restarts",
           "refId": "A"
         }
       ],
-      "title": "PM2 Application Restarts",
+      "title": "PM2 Application Restarts — $apps ($instance)",
       "type": "timeseries"
     },
     {
@@ -131,12 +131,12 @@
             "type": "prometheus",
             "uid": "fortress-prometheus"
           },
-          "expr": "pm2_uptime{instance=~\"$instance\"}",
+          "expr": "pm2_uptime{instance=~\"$instance\", name=~\"$apps\"}",
           "legendFormat": "{{name}} Uptime",
           "refId": "A"
         }
       ],
-      "title": "PM2 Application Uptime",
+      "title": "PM2 Application Uptime — $apps ($instance)",
       "type": "timeseries"
     }
   ],
@@ -148,14 +148,31 @@
       {
         "current": {},
         "datasource": { "type": "prometheus", "uid": "fortress-prometheus" },
-        "definition": "label_values(up{job=\"pm2\"}, instance)",
+        "definition": "label_values(pm2_memory, name)",
         "hide": 0,
-        "includeAll": false,
-        "label": "Instance",
+        "includeAll": true,
+        "allValue": ".+",
+        "label": "Application",
+        "multi": false,
+        "name": "apps",
+        "options": [],
+        "query": { "query": "label_values(pm2_memory, name)", "refId": "StandardVariableQuery" },
+        "refresh": 2,
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "current": {},
+        "datasource": { "type": "prometheus", "uid": "fortress-prometheus" },
+        "definition": "label_values(pm2_memory{name=~\"$apps\"}, instance)",
+        "hide": 0,
+        "includeAll": true,
+        "allValue": ".+",
+        "label": "Host",
         "multi": false,
         "name": "instance",
         "options": [],
-        "query": { "query": "label_values(up{job=\"pm2\"}, instance)", "refId": "StandardVariableQuery" },
+        "query": { "query": "label_values(pm2_memory{name=~\"$apps\"}, instance)", "refId": "StandardVariableQuery" },
         "refresh": 2,
         "sort": 1,
         "type": "query"

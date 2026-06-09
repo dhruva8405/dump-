@@ -65,7 +65,7 @@
                        "bars":  false,
                        "dashLength":  10,
                        "dashes":  false,
-                       "datasource":  "afnh2yee45n28c",
+                       "datasource": { "type": "prometheus", "uid": "fortress-prometheus" },
                        "fill":  1,
                        "gridPos":  {
                                        "h":  7,
@@ -170,7 +170,7 @@
                        "bars":  false,
                        "dashLength":  10,
                        "dashes":  false,
-                       "datasource":  "afnh2yee45n28c",
+                       "datasource": { "type": "prometheus", "uid": "fortress-prometheus" },
                        "fill":  1,
                        "gridPos":  {
                                        "h":  7,
@@ -270,7 +270,7 @@
                                       "rgba(237, 129, 40, 0.89)",
                                       "#d44a3a"
                                   ],
-                       "datasource":  "afnh2yee45n28c",
+                       "datasource": { "type": "prometheus", "uid": "fortress-prometheus" },
                        "format":  "none",
                        "gauge":  {
                                      "maxValue":  100,
@@ -357,7 +357,7 @@
                                       "rgba(237, 129, 40, 0.89)",
                                       "#d44a3a"
                                   ],
-                       "datasource":  "afnh2yee45n28c",
+                       "datasource": { "type": "prometheus", "uid": "fortress-prometheus" },
                        "format":  "none",
                        "gauge":  {
                                      "maxValue":  100,
@@ -440,7 +440,7 @@
                        "bars":  false,
                        "dashLength":  10,
                        "dashes":  false,
-                       "datasource":  "afnh2yee45n28c",
+                       "datasource": { "type": "prometheus", "uid": "fortress-prometheus" },
                        "fill":  1,
                        "gridPos":  {
                                        "h":  7,
@@ -560,7 +560,7 @@
                        "bars":  false,
                        "dashLength":  10,
                        "dashes":  false,
-                       "datasource":  "afnh2yee45n28c",
+                       "datasource": { "type": "prometheus", "uid": "fortress-prometheus" },
                        "fill":  1,
                        "gridPos":  {
                                        "h":  7,
@@ -665,7 +665,7 @@
                        "bars":  false,
                        "dashLength":  10,
                        "dashes":  false,
-                       "datasource":  "afnh2yee45n28c",
+                       "datasource": { "type": "prometheus", "uid": "fortress-prometheus" },
                        "fill":  1,
                        "gridPos":  {
                                        "h":  8,
@@ -764,7 +764,7 @@
                        "bars":  false,
                        "dashLength":  10,
                        "dashes":  false,
-                       "datasource":  "afnh2yee45n28c",
+                       "datasource": { "type": "prometheus", "uid": "fortress-prometheus" },
                        "fill":  1,
                        "gridPos":  {
                                        "h":  8,
@@ -863,7 +863,7 @@
                        "bars":  false,
                        "dashLength":  10,
                        "dashes":  false,
-                       "datasource":  "afnh2yee45n28c",
+                       "datasource": { "type": "prometheus", "uid": "fortress-prometheus" },
                        "fill":  1,
                        "gridPos":  {
                                        "h":  8,
@@ -958,7 +958,7 @@
                    {
                        "datasource":  {
                                           "type":  "prometheus",
-                                          "uid":  "afnh2yee45n28c"
+                                          "uid": "fortress-prometheus"
                                       },
                        "gridPos":  {
                                        "h":  8,
@@ -978,7 +978,7 @@
                                        {
                                            "datasource":  {
                                                               "type":  "prometheus",
-                                                              "uid":  "afnh2yee45n28c"
+                                                              "uid": "fortress-prometheus"
                                                           },
                                            "expr":  "nodejs_heap_size_used_bytes",
                                            "legendFormat":  "Heap Used",
@@ -987,7 +987,7 @@
                                        {
                                            "datasource":  {
                                                               "type":  "prometheus",
-                                                              "uid":  "afnh2yee45n28c"
+                                                              "uid": "fortress-prometheus"
                                                           },
                                            "expr":  "nodejs_heap_size_total_bytes",
                                            "legendFormat":  "Heap Total",
@@ -1000,7 +1000,7 @@
                    {
                        "datasource":  {
                                           "type":  "prometheus",
-                                          "uid":  "afnh2yee45n28c"
+                                          "uid": "fortress-prometheus"
                                       },
                        "gridPos":  {
                                        "h":  8,
@@ -1020,7 +1020,7 @@
                                        {
                                            "datasource":  {
                                                               "type":  "prometheus",
-                                                              "uid":  "afnh2yee45n28c"
+                                                              "uid": "fortress-prometheus"
                                                           },
                                            "expr":  "rate(process_cpu_user_seconds_total[1m]) * 100",
                                            "legendFormat":  "CPU %",
@@ -1033,7 +1033,7 @@
                    {
                        "datasource":  {
                                           "type":  "prometheus",
-                                          "uid":  "afnh2yee45n28c"
+                                          "uid": "fortress-prometheus"
                                       },
                        "gridPos":  {
                                        "h":  8,
@@ -1053,7 +1053,7 @@
                                        {
                                            "datasource":  {
                                                               "type":  "prometheus",
-                                                              "uid":  "afnh2yee45n28c"
+                                                              "uid": "fortress-prometheus"
                                                           },
                                            "expr":  "fortress_test_work_requests_total",
                                            "legendFormat":  "Total Work Requests",
@@ -1066,7 +1066,7 @@
                    {
                        "datasource":  {
                                           "type":  "prometheus",
-                                          "uid":  "afnh2yee45n28c"
+                                          "uid": "fortress-prometheus"
                                       },
                        "gridPos":  {
                                        "h":  8,
@@ -1086,7 +1086,7 @@
                                        {
                                            "datasource":  {
                                                               "type":  "prometheus",
-                                                              "uid":  "afnh2yee45n28c"
+                                                              "uid": "fortress-prometheus"
                                                           },
                                            "expr":  "nodejs_eventloop_lag_seconds",
                                            "legendFormat":  "Lag (seconds)",
@@ -1109,7 +1109,7 @@
                                         "current":  {
 
                                                     },
-                                        "datasource":  "afnh2yee45n28c",
+                                        "datasource": { "type": "prometheus", "uid": "fortress-prometheus" },
                                         "definition":  "label_values(nodejs_version_info, instance)",
                                         "hide":  0,
                                         "includeAll":  true,
