@@ -71,7 +71,9 @@ scrape_configs:
   # ── node_exporter (Linux Host Metrics) ─────────────────────
   - job_name: "node"
     static_configs:
-      - targets: ["host.docker.internal:9100"]
+      - targets:
+          - "host.docker.internal:9100"
+          - "10.10.63.104:9100"
         labels:
           env:      "uat"
           instance: "uat-linux-server"
@@ -79,7 +81,9 @@ scrape_configs:
   # ── PM2 Prometheus Exporter ────────────────────────────────
   - job_name: "pm2"
     static_configs:
-      - targets: ["host.docker.internal:9209"]
+      - targets:
+          - "host.docker.internal:9209"
+          - "10.10.63.104:9209"
         labels:
           env:      "uat"
           instance: "uat-linux-server"
