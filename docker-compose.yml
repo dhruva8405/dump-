@@ -144,7 +144,7 @@ services:
     networks:
       - fortress
     ports:
-      - "127.0.0.1:3100:3100"
+      - "3100:3100"
     user: "10001:10001"             # loki default uid — matches image
     volumes:
       - /data/loki:/loki
