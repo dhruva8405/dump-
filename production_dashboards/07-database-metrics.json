@@ -929,8 +929,16 @@
             "type": "loki",
             "uid": "fortress-loki"
           },
-          "expr": "{host=~\"$instance\"} |~ \"(?i)mysql|mssql|sqlserver|slow query|slow statement|lock wait|deadlock|database timeout|query latency\" or {job=~\"mysql_slow_queries|mssql_slow_queries\", host=~\"$instance\"}",
+          "expr": "{job=~\"mysql_slow_queries|mssql_slow_queries\", host=~\"$instance\"}",
           "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "fortress-loki"
+          },
+          "expr": "{app_name=~\".+\", host=~\"$instance\"} |~ \"(?i)mysql|mssql|sqlserver|slow query|slow statement|lock wait|deadlock|database timeout|query latency\"",
+          "refId": "B"
         }
       ],
       "title": "Database Logs — Slow Queries, Conflicts & Timeouts",
