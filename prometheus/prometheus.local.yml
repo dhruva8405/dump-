@@ -81,6 +81,11 @@ scrape_configs:
         labels:
           env:      "uat"
           instance: "QA-UAT-LINUX SERVER"
+      - targets:
+          - "YOUR_DATABASE_HOST_IP:9100"
+        labels:
+          env:      "uat"
+          instance: "testing db"
 
   # ── PM2 Prometheus Exporter ────────────────────────────────
   - job_name: "pm2"
@@ -168,6 +173,11 @@ scrape_configs:
       - targets: ["local-mysql-exporter:9104"]
         labels:
           env: "local-dev"
+          instance: "local-db"
+      - targets: ["YOUR_DATABASE_HOST_IP:9104"]
+        labels:
+          env: "local-dev"
+          instance: "testing db"
 
   # ── MS SQL Database Metrics ─────────────────────────────────
   - job_name: "mssql"
@@ -176,4 +186,9 @@ scrape_configs:
       - targets: ["local-mssql-exporter:4000"]
         labels:
           env: "local-dev"
+          instance: "local-db"
+      - targets: ["YOUR_DATABASE_HOST_IP:4000"]
+        labels:
+          env: "local-dev"
+          instance: "testing db"
 

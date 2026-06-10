@@ -79,7 +79,7 @@
             "type": "prometheus",
             "uid": "fortress-prometheus"
           },
-          "expr": "sum(mysql_global_status_threads_connected) or vector(0)",
+          "expr": "sum(mysql_global_status_threads_connected{instance=~\"$instance\"}) or vector(0)",
           "instant": true,
           "legendFormat": "Threads Connected",
           "refId": "A"
@@ -147,7 +147,7 @@
             "type": "prometheus",
             "uid": "fortress-prometheus"
           },
-          "expr": "sum(mysql_global_status_threads_running) or vector(0)",
+          "expr": "sum(mysql_global_status_threads_running{instance=~\"$instance\"}) or vector(0)",
           "instant": true,
           "legendFormat": "Threads Running",
           "refId": "A"
@@ -230,7 +230,7 @@
             "type": "prometheus",
             "uid": "fortress-prometheus"
           },
-          "expr": "sum(rate(mysql_global_status_questions[1m])) or vector(0)",
+          "expr": "sum(rate(mysql_global_status_questions{instance=~\"$instance\"}[1m])) or vector(0)",
           "legendFormat": "Queries Rate",
           "refId": "A"
         }
@@ -296,7 +296,7 @@
             "type": "prometheus",
             "uid": "fortress-prometheus"
           },
-          "expr": "((rate(mysql_global_status_innodb_buffer_pool_read_requests[1m]) - rate(mysql_global_status_innodb_buffer_pool_reads[1m])) / (rate(mysql_global_status_innodb_buffer_pool_read_requests[1m]) or vector(1))) * 100 or vector(100)",
+          "expr": "((rate(mysql_global_status_innodb_buffer_pool_read_requests{instance=~\"$instance\"}[1m]) - rate(mysql_global_status_innodb_buffer_pool_reads{instance=~\"$instance\"}[1m])) / (rate(mysql_global_status_innodb_buffer_pool_read_requests{instance=~\"$instance\"}[1m]) or vector(1))) * 100 or vector(100)",
           "instant": true,
           "legendFormat": "Hit Ratio",
           "refId": "A"
@@ -379,7 +379,7 @@
             "type": "prometheus",
             "uid": "fortress-prometheus"
           },
-          "expr": "rate(mysql_global_status_slow_queries[1m]) or vector(0)",
+          "expr": "sum(rate(mysql_global_status_slow_queries{instance=~\"$instance\"}[1m])) or vector(0)",
           "legendFormat": "Slow Queries / sec",
           "refId": "A"
         }
@@ -429,7 +429,7 @@
             "type": "prometheus",
             "uid": "fortress-prometheus"
           },
-          "expr": "sum(mysql_info_schema_table_size{component=\"data_length\"}) + sum(mysql_info_schema_table_size{component=\"index_length\"}) or vector(0)",
+          "expr": "sum(mysql_info_schema_table_size{instance=~\"$instance\",component=\"data_length\"}) + sum(mysql_info_schema_table_size{instance=~\"$instance\",component=\"index_length\"}) or vector(0)",
           "legendFormat": "Data Size",
           "refId": "A"
         }
@@ -496,7 +496,7 @@
             "type": "prometheus",
             "uid": "fortress-prometheus"
           },
-          "expr": "rate(mysql_global_status_connections[1m]) or vector(0)",
+          "expr": "sum(rate(mysql_global_status_connections{instance=~\"$instance\"}[1m])) or vector(0)",
           "legendFormat": "Connections/s",
           "refId": "A"
         }
@@ -575,7 +575,7 @@
             "type": "prometheus",
             "uid": "fortress-prometheus"
           },
-          "expr": "sum(mssql_connections) or vector(0)",
+          "expr": "sum(mssql_connections{instance=~\"$instance\"}) or vector(0)",
           "instant": true,
           "legendFormat": "Connections",
           "refId": "A"
@@ -658,7 +658,7 @@
             "type": "prometheus",
             "uid": "fortress-prometheus"
           },
-          "expr": "rate(mssql_batch_requests[1m]) or vector(0)",
+          "expr": "sum(rate(mssql_batch_requests{instance=~\"$instance\"}[1m])) or vector(0)",
           "legendFormat": "Batch Requests",
           "refId": "A"
         }
@@ -740,7 +740,7 @@
             "type": "prometheus",
             "uid": "fortress-prometheus"
           },
-          "expr": "sum(rate(mssql_transactions[1m])) or vector(0)",
+          "expr": "sum(rate(mssql_transactions{instance=~\"$instance\"}[1m])) or vector(0)",
           "legendFormat": "Transactions/s",
           "refId": "A"
         }
@@ -822,7 +822,7 @@
             "type": "prometheus",
             "uid": "fortress-prometheus"
           },
-          "expr": "sum(rate(mssql_io_stall_total[1m])) or vector(0)",
+          "expr": "sum(rate(mssql_io_stall_total{instance=~\"$instance\"}[1m])) or vector(0)",
           "legendFormat": "IO Stall Wait (ms/s)",
           "refId": "A"
         },
@@ -831,7 +831,7 @@
             "type": "prometheus",
             "uid": "fortress-prometheus"
           },
-          "expr": "sum(rate(mssql_deadlocks[1m])) or vector(0)",
+          "expr": "sum(rate(mssql_deadlocks{instance=~\"$instance\"}[1m])) or vector(0)",
           "legendFormat": "Deadlocks",
           "refId": "B"
         }
@@ -881,7 +881,7 @@
             "type": "prometheus",
             "uid": "fortress-prometheus"
           },
-          "expr": "sum(mssql_database_filesize) * 1024 or vector(0)",
+          "expr": "sum(mssql_database_filesize{instance=~\"$instance\"}) * 1024 or vector(0)",
           "legendFormat": "Database Size",
           "refId": "A"
         }
@@ -929,7 +929,7 @@
             "type": "loki",
             "uid": "fortress-loki"
           },
-          "expr": "{app_name=~\".+\"} |~ \"(?i)mysql|mssql|sqlserver|slow query|slow statement|lock wait|deadlock|database timeout|query latency\"",
+          "expr": "{host=~\"$instance\"} |~ \"(?i)mysql|mssql|sqlserver|slow query|slow statement|lock wait|deadlock|database timeout|query latency\" or {job=~\"mysql_slow_queries|mssql_slow_queries\", host=~\"$instance\"}",
           "refId": "A"
         }
       ],
@@ -949,6 +949,29 @@
     "to": "now"
   },
   "timepicker": {},
+  "templating": {
+    "list": [
+      {
+        "current": {},
+        "datasource": {
+          "type": "prometheus",
+          "uid": "fortress-prometheus"
+        },
+        "definition": "label_values(up{job=~\"mysql|mssql\"}, instance)",
+        "hide": 0,
+        "includeAll": true,
+        "allValue": ".*",
+        "label": "Database Instance",
+        "multi": false,
+        "name": "instance",
+        "options": [],
+        "query": "label_values(up{job=~\"mysql|mssql\"}, instance)",
+        "refresh": 2,
+        "sort": 1,
+        "type": "query"
+      }
+    ]
+  },
   "timezone": "browser",
   "title": "Database & Cache Metrics Dashboard",
   "uid": "database-cache-metrics",

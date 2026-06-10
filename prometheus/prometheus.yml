@@ -50,9 +50,19 @@ scrape_configs:
       - files:
           - "/etc/prometheus/file_sd/node_exporter.json"
         refresh_interval: 5m
+    static_configs:
+      - targets:
+          - "YOUR_DATABASE_HOST_IP:9100"
+        labels:
+          instance_name: "testing db"
+          role: "database"
     relabel_configs:
       # Preserve the original __address__ as 'instance'
       - source_labels: [__address__]
+        target_label: instance
+      # If instance_name is set, use it to override instance
+      - source_labels: [instance_name]
+        regex: "(.+)"
         target_label: instance
       # Attach fleet-wide labels (supplement external_labels per-target)
       - target_label: env
@@ -215,6 +225,13 @@ scrape_configs:
           env:  "production"
           site: "hospital"
           role: "database"
+          instance: "local-db"
+      - targets: ["YOUR_DATABASE_HOST_IP:9104"]
+        labels:
+          env:  "production"
+          site: "hospital"
+          role: "database"
+          instance: "testing db"
 
   # ------------------------------------------------------------
   # mssql_exporter — MS SQL Database Metrics
@@ -227,5 +244,12 @@ scrape_configs:
           env:  "production"
           site: "hospital"
           role: "database"
+          instance: "local-db"
+      - targets: ["YOUR_DATABASE_HOST_IP:4000"]
+        labels:
+          env:  "production"
+          site: "hospital"
+          role: "database"
+          instance: "testing db"
 
 
