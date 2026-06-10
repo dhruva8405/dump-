@@ -15,9 +15,9 @@
 
 global:
   resolve_timeout: 5m
-  smtp_smarthost: "${ALERTMANAGER_SMTP_SMARTHOST:-smtp.sendgrid.net:587}"
+  smtp_smarthost: "${ALERTMANAGER_SMTP_SMARTHOST}"
   smtp_from: "${ALERTMANAGER_SMTP_FROM}"
-  smtp_auth_username: "${ALERTMANAGER_SMTP_AUTH_USERNAME:-apikey}"
+  smtp_auth_username: "${ALERTMANAGER_SMTP_AUTH_USERNAME}"
   smtp_auth_password: "${ALERTMANAGER_SMTP_AUTH_PASSWORD}"
   smtp_require_tls: true
 
@@ -59,7 +59,7 @@ route:
 receivers:
   - name: "ops-email"
     email_configs:
-      - to: "${ALERTMANAGER_SMTP_TO:-ranjith@dalvkot.com, samuel.p@dalvkot.com}"
+      - to: "${ALERTMANAGER_SMTP_TO}"
         send_resolved: true
         headers:
           Subject: "[Intriguing Monitoring System] {{ .Status | toUpper }}: {{ .GroupLabels.alertname }} — {{ .GroupLabels.instance }}"
