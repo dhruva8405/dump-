@@ -15,11 +15,6 @@
 
 global:
   resolve_timeout: 5m
-  smtp_smarthost: "${ALERTMANAGER_SMTP_SMARTHOST}"
-  smtp_from: "${ALERTMANAGER_SMTP_FROM}"
-  smtp_auth_username: "${ALERTMANAGER_SMTP_AUTH_USERNAME}"
-  smtp_auth_password: "${ALERTMANAGER_SMTP_AUTH_PASSWORD}"
-  smtp_require_tls: true
 
 templates:
   - '/etc/alertmanager/templates/*.tmpl'
@@ -58,22 +53,9 @@ route:
 
 receivers:
   - name: "ops-email"
-    email_configs:
-      - to: "${ALERTMANAGER_SMTP_TO}"
+    webhook_configs:
+      - url: "http://msg91-relay:8080/webhook"
         send_resolved: true
-        headers:
-          Subject: "[Intriguing Monitoring System] {{ .Status | toUpper }}: {{ .GroupLabels.alertname }} — {{ .GroupLabels.instance }}"
-        html: |
-          <h3>Fortress Alert — {{ .GroupLabels.alertname }}</h3>
-          {{ range .Alerts }}
-          <p><b>Instance:</b> {{ .Labels.instance }}<br>
-          <b>Severity:</b> {{ .Labels.severity }}<br>
-          <b>Summary:</b> {{ .Annotations.summary }}<br>
-          <b>Description:</b> {{ .Annotations.description }}<br>
-          <b>Started:</b> {{ .StartsAt }}<br>
-          {{ if .EndsAt }}<b>Resolved:</b> {{ .EndsAt }}{{ end }}
-          </p>
-          {{ end }}
 
   - name: "incident-webhook"
     webhook_configs:

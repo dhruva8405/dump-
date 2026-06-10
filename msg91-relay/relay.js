@@ -21,7 +21,7 @@ const SMTP_SECURE   = process.env.SMTP_SECURE   === 'true';  // false = STARTTLS
 const SMTP_USER     = process.env.SMTP_USER     || 'fortress-alerts@hospital.internal';
 const SMTP_PASS     = process.env.SMTP_PASS     || '';
 const EMAIL_FROM    = process.env.EMAIL_FROM    || '"Fortress Alerts" <fortress-alerts@hospital.internal>';
-const EMAIL_TO      = process.env.EMAIL_TO      || 'devops@hospital.internal'; // comma-separated for multiple
+const EMAIL_TO      = process.env.EMAIL_TO      || 'ranjith@dalvkot.com, samuel.p@dalvkot.com'; // comma-separated for multiple
 const EMAIL_CC      = process.env.EMAIL_CC      || '';
 
 // ── Create reusable Nodemailer transporter once at startup ──────
@@ -148,7 +148,7 @@ app.post('/webhook', async (req, res) => {
             from:    EMAIL_FROM,
             to:      EMAIL_TO,
             cc:      EMAIL_CC || undefined,
-            subject: `[FORTRESS ${highestSeverity}] ${alertNames}`,
+            subject: `[Intriguing Monitoring System] ${highestSeverity}: ${alertNames}`,
             html:    buildHtml(firingAlerts),
         };
 
