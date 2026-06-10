@@ -46,6 +46,10 @@ schema_config:
 limits_config:
   volume_enabled: true
   retention_period: 2160h          # 90 days
+  retention_stream:
+    - selector: '{job=~"mysql_slow_queries|mssql_slow_queries"}'
+      priority: 1
+      period: 168h                 # 7 days expiry for database slow queries
   ingestion_rate_mb: 32
   ingestion_burst_size_mb: 64
   max_streams_per_user: 10000
