@@ -15,9 +15,9 @@
 
 global:
   resolve_timeout: 5m
-  smtp_smarthost: "smtp.sendgrid.net:587"
+  smtp_smarthost: "${ALERTMANAGER_SMTP_SMARTHOST:-smtp.sendgrid.net:587}"
   smtp_from: "${ALERTMANAGER_SMTP_FROM}"
-  smtp_auth_username: "apikey"
+  smtp_auth_username: "${ALERTMANAGER_SMTP_AUTH_USERNAME:-apikey}"
   smtp_auth_password: "${ALERTMANAGER_SMTP_AUTH_PASSWORD}"
   smtp_require_tls: true
 
@@ -59,7 +59,7 @@ route:
 receivers:
   - name: "ops-email"
     email_configs:
-      - to: "devops@hospital.internal"
+      - to: "${ALERTMANAGER_SMTP_TO:-devops@hospital.internal}"
         send_resolved: true
         headers:
           Subject: "[FORTRESS {{ .Status | toUpper }}] {{ .GroupLabels.alertname }} — {{ .GroupLabels.instance }}"

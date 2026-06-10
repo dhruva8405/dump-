@@ -180,8 +180,11 @@ services:
       - "--web.listen-address=0.0.0.0:9093"
     environment:
       # SMTP and webhook credentials — injected, never plain-text
+      ALERTMANAGER_SMTP_SMARTHOST: "${ALERTMANAGER_SMTP_SMARTHOST:-smtp.sendgrid.net:587}"
+      ALERTMANAGER_SMTP_AUTH_USERNAME: "${ALERTMANAGER_SMTP_AUTH_USERNAME:-apikey}"
       ALERTMANAGER_SMTP_AUTH_PASSWORD: "${ALERTMANAGER_SMTP_AUTH_PASSWORD}"
       ALERTMANAGER_SMTP_FROM: "${ALERTMANAGER_SMTP_FROM}"
+      ALERTMANAGER_SMTP_TO: "${ALERTMANAGER_SMTP_TO:-devops@hospital.internal}"
       ALERTMANAGER_WEBHOOK_TOKEN: "${ALERTMANAGER_WEBHOOK_TOKEN}"
     healthcheck:
       test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:9093/-/healthy"]
