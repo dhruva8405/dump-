@@ -75,12 +75,16 @@ services:
     container_name: local-alertmanager
     volumes:
       - alertmanager_local:/alertmanager
-      - ./alertmanager/alertmanager.local.yml:/etc/alertmanager/alertmanager.yml:ro
+      - ./alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
     env_file:
       - .env.local      # overrides /opt/fortress/.env from base file
     environment:
-      ALERTMANAGER_SMTP_AUTH_PASSWORD: "not-used-locally"
-      ALERTMANAGER_WEBHOOK_TOKEN: "not-used-locally"
+      ALERTMANAGER_SMTP_SMARTHOST: "${ALERTMANAGER_SMTP_SMARTHOST:-smtp.sendgrid.net:587}"
+      ALERTMANAGER_SMTP_AUTH_USERNAME: "${ALERTMANAGER_SMTP_AUTH_USERNAME:-apikey}"
+      ALERTMANAGER_SMTP_AUTH_PASSWORD: "${ALERTMANAGER_SMTP_AUTH_PASSWORD}"
+      ALERTMANAGER_SMTP_FROM: "${ALERTMANAGER_SMTP_FROM}"
+      ALERTMANAGER_SMTP_TO: "${ALERTMANAGER_SMTP_TO:-devops@hospital.internal}"
+      ALERTMANAGER_WEBHOOK_TOKEN: "${ALERTMANAGER_WEBHOOK_TOKEN}"
 
   blackbox:
     image: prom/blackbox-exporter:v0.25.0
