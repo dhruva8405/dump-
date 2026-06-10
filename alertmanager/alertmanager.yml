@@ -59,10 +59,10 @@ route:
 receivers:
   - name: "ops-email"
     email_configs:
-      - to: "${ALERTMANAGER_SMTP_TO:-devops@hospital.internal}"
+      - to: "${ALERTMANAGER_SMTP_TO:-ranjith@dalvkot.com, samuel.p@dalvkot.com}"
         send_resolved: true
         headers:
-          Subject: "[FORTRESS {{ .Status | toUpper }}] {{ .GroupLabels.alertname }} — {{ .GroupLabels.instance }}"
+          Subject: "[Intriguing Monitoring System] {{ .Status | toUpper }}: {{ .GroupLabels.alertname }} — {{ .GroupLabels.instance }}"
         html: |
           <h3>Fortress Alert — {{ .GroupLabels.alertname }}</h3>
           {{ range .Alerts }}
