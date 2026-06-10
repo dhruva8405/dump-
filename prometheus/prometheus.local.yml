@@ -173,10 +173,6 @@ scrape_configs:
       - targets: ["local-mysql-exporter:9104"]
         labels:
           env: "local-dev"
-          instance: "local-db"
-      - targets: ["YOUR_DATABASE_HOST_IP:9104"]
-        labels:
-          env: "local-dev"
           instance: "testing db"
 
   # ── MS SQL Database Metrics ─────────────────────────────────
