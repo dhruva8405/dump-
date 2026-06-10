@@ -245,11 +245,5 @@ scrape_configs:
           site: "hospital"
           role: "database"
           instance: "local-db"
-      - targets: ["YOUR_DATABASE_HOST_IP:4000"]
-        labels:
-          env:  "production"
-          site: "hospital"
-          role: "database"
-          instance: "testing db"
 
 

@@ -187,8 +187,4 @@ scrape_configs:
         labels:
           env: "local-dev"
           instance: "local-db"
-      - targets: ["YOUR_DATABASE_HOST_IP:4000"]
-        labels:
-          env: "local-dev"
-          instance: "testing db"
 
