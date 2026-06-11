@@ -82,14 +82,18 @@ app.get('/api/status', async (req, res) => {
 
         // Parse Server Up Results (skip blackbox — already counted above)
         if (upRes.data?.data?.result) {
+            const seenInfrastructure = new Set();
             upRes.data.data.result.forEach(metric => {
                 // Ignore all blackbox jobs since they are synthetic probes
                 if (metric.metric.job && metric.metric.job.startsWith('blackbox')) return;
                 const instance = metric.metric.instance || 'Unknown';
+                const name = getFriendlyName(instance);
+                if (seenInfrastructure.has(name)) return;
+                seenInfrastructure.add(name);
                 const isUp = parseInt(metric.value[1]) === 1;
                 services.push({
                     id: instance,
-                    name: getFriendlyName(instance),
+                    name: name,
                     type: 'Infrastructure',
                     status: isUp ? 'operational' : 'outage',
                     lastUpdated: new Date().toISOString(),

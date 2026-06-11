@@ -207,6 +207,7 @@ services:
     command:
       - "--mysqld.address=${MYSQL_HOST}:${MYSQL_PORT:-3306}"
       - "--mysqld.username=${MYSQL_USER}"
+      - "--collect.info_schema.tables"
 
   # ---------------------------------------------------------------
   # MSSQL EXPORTER (Awaragi Node Exporter)

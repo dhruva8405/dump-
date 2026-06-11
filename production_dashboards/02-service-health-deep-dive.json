@@ -204,7 +204,7 @@
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "fortress-prometheus" },
-          "expr": "pm2_up{instance=\"$instance\"}",
+          "expr": "pm2_process_status{instance=\"$instance\"} or pm2_up{instance=\"$instance\"}",
           "format": "table",
           "instant": true,
           "legendFormat": "__auto",
@@ -239,7 +239,7 @@
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "fortress-prometheus" },
-          "expr": "sum(delta(pm2_restarts{instance=\"$instance\"}[1h]))",
+          "expr": "sum(delta(pm2_restart_count_total{instance=\"$instance\"}[1h])) or sum(delta(pm2_restarts{instance=\"$instance\"}[1h]))",
           "legendFormat": "Restarts",
           "refId": "A"
         }
@@ -263,7 +263,7 @@
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "fortress-prometheus" },
-          "expr": "pm2_loop_delay{instance=\"$instance\"}",
+          "expr": "pm2_loop_latency_ms{instance=\"$instance\"} or pm2_loop_delay{instance=\"$instance\"}",
           "legendFormat": "{{name}}",
           "refId": "A"
         }
