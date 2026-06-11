@@ -54,7 +54,7 @@ scrape_configs:
       - targets:
           - "YOUR_DATABASE_HOST_IP:9100"
         labels:
-          instance_name: "testing db"
+          instance_name: "YOUR_DATABASE_HOST_IP"
           role: "database"
     relabel_configs:
       # Preserve the original __address__ as 'instance'
@@ -225,7 +225,7 @@ scrape_configs:
           env:  "production"
           site: "hospital"
           role: "database"
-          instance: "testing db"
+          instance: "YOUR_DATABASE_HOST_IP"
 
   # ------------------------------------------------------------
   # mssql_exporter — MS SQL Database Metrics

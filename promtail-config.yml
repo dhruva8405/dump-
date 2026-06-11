@@ -17,8 +17,8 @@ scrape_configs:
           - localhost
         labels:
           job: app_logs
-          # IMPORTANT: Set this to match your server's Prometheus instance label (e.g., 'uat test server' or 'QA-UAT-LINUX SERVER')
-          host: QA-UAT-LINUX SERVER
+          # IMPORTANT: Set this to match your server's Prometheus instance label (e.g., '10.10.10.55' or '10.10.63.104')
+          host: 10.10.63.104
           __path__: /root/.pm2/logs/*.log
 
     pipeline_stages:
