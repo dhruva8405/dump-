@@ -6,7 +6,8 @@ groups:
       # rate() is mathematically undefined on gauges — it produces nonsensical results.
       # Correct approach: invert avg_over_time() to get a failure ratio (0.0–1.0).
       - record: job:probe_failure_ratio:5m
-        expr: 1 - avg_over_time(probe_success{job=~"blackbox_ping|blackbox_synthetic"}[5m])
+        expr: 1 - avg_over_time(probe_success{job=~"blackbox_ping|blackbox_ping_slow|blackbox_synthetic"}[5m])
+
 
       # Alerting rule: Fire if the current failure ratio is 3x higher than same time last week.
       # This is a relative anomaly detector — it ignores normally-noisy apps.

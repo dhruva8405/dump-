@@ -11,8 +11,11 @@
 
 const express = require('express');
 const nodemailer = require('nodemailer');
+const https = require('https');
 const app = express();
 app.use(express.json());
+
+const SLACK_WEBHOOK_URL = process.env.SLACK_WEBHOOK_URL || '';
 
 // ── SMTP configuration — all values from environment variables ──
 const SMTP_HOST     = process.env.SMTP_HOST     || 'smtp.hospital.internal';
@@ -24,30 +27,37 @@ const EMAIL_FROM    = process.env.EMAIL_FROM    || '"Fortress Alerts" <fortress-
 const EMAIL_TO      = process.env.EMAIL_TO      || 'ranjith@dalvkot.com, samuel.p@dalvkot.com'; // comma-separated for multiple
 const EMAIL_CC      = process.env.EMAIL_CC      || '';
 
-// ── Create reusable Nodemailer transporter once at startup ──────
-const transporter = nodemailer.createTransport({
-    host:   SMTP_HOST,
-    port:   SMTP_PORT,
-    secure: SMTP_SECURE,
-    auth: {
-        user: SMTP_USER,
-        pass: SMTP_PASS,
-    },
-    requireTLS: true,  // enforce STARTTLS on port 587
-    tls: {
-        rejectUnauthorized: false, // allow internal self-signed certs
-    },
-});
+let transporter = null;
 
-// Verify connection at startup
-transporter.verify((err, success) => {
-    if (err) {
-        console.error('[Email-Relay] ⚠️  SMTP connection failed at startup:', err.message);
-        console.error('[Email-Relay]    Emails will fail until SMTP is reachable.');
-    } else {
-        console.log('[Email-Relay] ✅ SMTP connection verified. Ready to send alerts.');
-    }
-});
+if (SLACK_WEBHOOK_URL) {
+    console.log('[Relay] ✅ SLACK_WEBHOOK_URL is configured. Running in Slack notification mode.');
+} else {
+    console.log('[Relay] ℹ️ SLACK_WEBHOOK_URL is not configured. Falling back to SMTP Email mode.');
+    // ── Create reusable Nodemailer transporter once at startup ──────
+    transporter = nodemailer.createTransport({
+        host:   SMTP_HOST,
+        port:   SMTP_PORT,
+        secure: SMTP_SECURE,
+        auth: {
+            user: SMTP_USER,
+            pass: SMTP_PASS,
+        },
+        requireTLS: true,  // enforce STARTTLS on port 587
+        tls: {
+            rejectUnauthorized: false, // allow internal self-signed certs
+        },
+    });
+
+    // Verify connection at startup
+    transporter.verify((err, success) => {
+        if (err) {
+            console.error('[Email-Relay] ⚠️  SMTP connection failed at startup:', err.message);
+            console.error('[Email-Relay]    Emails will fail until SMTP is reachable.');
+        } else {
+            console.log('[Email-Relay] ✅ SMTP connection verified. Ready to send alerts.');
+        }
+    });
+}
 
 // ── Build an HTML email body for an alert ─────────────────────
 function buildHtml(alerts) {
@@ -124,6 +134,114 @@ function buildHtml(alerts) {
     </html>`;
 }
 
+// ── Build Slack payload with rich blocks ────────────────────────
+function buildSlackPayload(alerts) {
+    const attachments = alerts.map(alert => {
+        const status   = alert.status             || 'firing';
+        const name     = alert.labels?.alertname  || 'Unknown';
+        const severity = alert.labels?.severity   || 'unknown';
+        const instance = alert.labels?.instance   || alert.labels?.host || 'Unknown';
+        const summary  = alert.annotations?.summary     || 'No summary provided.';
+        const description = alert.annotations?.description || 'No description provided.';
+        const startsAt = alert.startsAt ? new Date(alert.startsAt).toUTCString() : 'Unknown';
+
+        // Select color and emoji based on status and severity
+        let color = '#6b7280'; // gray
+        let emoji = 'ℹ️';
+        if (status === 'resolved') {
+            color = '#22c55e'; // green
+            emoji = '✅';
+        } else {
+            if (severity === 'fatal' || severity === 'critical') {
+                color = '#dc2626'; // red
+                emoji = '🚨';
+            } else if (severity === 'warning') {
+                color = '#f59e0b'; // orange
+                emoji = '⚠️';
+            } else {
+                color = '#2563eb'; // blue
+                emoji = '🔔';
+            }
+        }
+
+        const titleText = `${emoji} [${status.toUpperCase()}] ${name}`;
+        
+        return {
+            color: color,
+            blocks: [
+                {
+                    type: "section",
+                    text: {
+                        type: "mrkdwn",
+                        text: `*${titleText}*\n*Instance:* \`${instance}\` | *Severity:* \`${severity.toUpperCase()}\``
+                    }
+                },
+                {
+                    type: "section",
+                    fields: [
+                        {
+                            type: "mrkdwn",
+                            text: `*Summary:*\n${summary}`
+                        },
+                        {
+                            type: "mrkdwn",
+                            text: `*Time (UTC):*\n${startsAt}`
+                        }
+                    ]
+                },
+                {
+                    type: "section",
+                    text: {
+                        type: "mrkdwn",
+                        text: `*Description:*\n_${description}_`
+                    }
+                }
+            ]
+        };
+    });
+
+    return {
+        text: `[Intriguing Monitoring System] ${alerts.length} Alert(s) Updated`,
+        attachments: attachments
+    };
+}
+
+// ── Send HTTP POST to Slack webhook via native HTTPS ───────────
+function sendSlackMessage(webhookUrl, payload) {
+    return new Promise((resolve, reject) => {
+        const data = JSON.stringify(payload);
+        const urlObj = new URL(webhookUrl);
+        const options = {
+            hostname: urlObj.hostname,
+            path: urlObj.pathname + urlObj.search,
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Content-Length': Buffer.byteLength(data)
+            }
+        };
+
+        const req = https.request(options, (res) => {
+            let responseBody = '';
+            res.on('data', (chunk) => { responseBody += chunk; });
+            res.on('end', () => {
+                if (res.statusCode >= 200 && res.statusCode < 300) {
+                    resolve(responseBody);
+                } else {
+                    reject(new Error(`Slack API returned status code ${res.statusCode}: ${responseBody}`));
+                }
+            });
+        });
+
+        req.on('error', (err) => {
+            reject(err);
+        });
+
+        req.write(data);
+        req.end();
+    });
+}
+
 // ── Webhook endpoint ───────────────────────────────────────────
 app.post('/webhook', async (req, res) => {
     try {
@@ -132,33 +250,41 @@ app.post('/webhook', async (req, res) => {
             return res.status(200).send('No alerts received.');
         }
 
-        const firingAlerts = alerts.filter(a => a.status === 'firing');
-        if (firingAlerts.length === 0) {
-            return res.status(200).send('No firing alerts — ignoring resolved notification.');
+        if (SLACK_WEBHOOK_URL) {
+            console.log(`[Relay] Sending Slack notification for ${alerts.length} alert(s)...`);
+            const payload = buildSlackPayload(alerts);
+            await sendSlackMessage(SLACK_WEBHOOK_URL, payload);
+            console.log('[Relay] ✅ Slack notification sent successfully.');
+            res.status(200).send('Slack notification sent successfully.');
+        } else {
+            const firingAlerts = alerts.filter(a => a.status === 'firing');
+            if (firingAlerts.length === 0) {
+                return res.status(200).send('No firing alerts — ignoring resolved notification.');
+            }
+
+            console.log(`[Relay] Sending alert email for ${firingAlerts.length} firing alert(s)...`);
+
+            const alertNames = firingAlerts.map(a => a.labels?.alertname || 'Alert').join(', ');
+            const highestSeverity = firingAlerts.some(a => ['fatal', 'critical'].includes(a.labels?.severity))
+                ? '🔴 CRITICAL'
+                : '🟡 WARNING';
+
+            const mailOptions = {
+                from:    EMAIL_FROM,
+                to:      EMAIL_TO,
+                cc:      EMAIL_CC || undefined,
+                subject: `[Intriguing Monitoring System] ${highestSeverity}: ${alertNames}`,
+                html:    buildHtml(firingAlerts),
+            };
+
+            const info = await transporter.sendMail(mailOptions);
+            console.log(`[Relay] ✅ Email sent. Message-ID: ${info.messageId}`);
+
+            res.status(200).send('Alert email sent successfully.');
         }
-
-        console.log(`[Email-Relay] Sending alert email for ${firingAlerts.length} firing alert(s)...`);
-
-        const alertNames = firingAlerts.map(a => a.labels?.alertname || 'Alert').join(', ');
-        const highestSeverity = firingAlerts.some(a => ['fatal', 'critical'].includes(a.labels?.severity))
-            ? '🔴 CRITICAL'
-            : '🟡 WARNING';
-
-        const mailOptions = {
-            from:    EMAIL_FROM,
-            to:      EMAIL_TO,
-            cc:      EMAIL_CC || undefined,
-            subject: `[Intriguing Monitoring System] ${highestSeverity}: ${alertNames}`,
-            html:    buildHtml(firingAlerts),
-        };
-
-        const info = await transporter.sendMail(mailOptions);
-        console.log(`[Email-Relay] ✅ Email sent. Message-ID: ${info.messageId}`);
-
-        res.status(200).send('Alert email sent successfully.');
     } catch (error) {
-        console.error('[Email-Relay] ❌ Failed to send email:', error.message);
-        res.status(500).send('Failed to send email.');
+        console.error('[Relay] ❌ Failed to dispatch alert:', error.message);
+        res.status(500).send(`Failed to dispatch alert: ${error.message}`);
     }
 });
 
@@ -167,5 +293,5 @@ app.get('/health', (req, res) => res.status(200).json({ status: 'ok' }));
 
 const PORT = process.env.PORT || 8080;
 app.listen(PORT, () => {
-    console.log(`[Email-Relay] Service listening on port ${PORT}`);
+    console.log(`[Relay] Service listening on port ${PORT}`);
 });

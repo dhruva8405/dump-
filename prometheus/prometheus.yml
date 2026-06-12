@@ -56,14 +56,29 @@ scrape_configs:
         labels:
           instance_name: "YOUR_DATABASE_HOST_IP"
           role: "database"
+      - targets:
+          - "YOUR_BRAIN_SERVER_IP:9100"
+        labels:
+          instance_name: "YOUR_BRAIN_SERVER_IP"
+          role: "management"
     relabel_configs:
       # Preserve the original __address__ as 'instance'
       - source_labels: [__address__]
         target_label: instance
+      # Fallback: if instance_name is not set, extract host IP from __address__
+      - source_labels: [instance_name, __address__]
+        regex: ";([^:]+)(:\\d+)?"
+        target_label: instance_name
+        replacement: "${1}"
       # If instance_name is set, use it to override instance
       - source_labels: [instance_name]
         regex: "(.+)"
         target_label: instance
+      # Fallback: if role is empty/missing, set to "app"
+      - source_labels: [role]
+        regex: "^$"
+        target_label: role
+        replacement: "app"
       # Attach fleet-wide labels (supplement external_labels per-target)
       - target_label: env
         replacement: "production"
@@ -169,6 +184,8 @@ scrape_configs:
   # Probes every URL with an HTTP GET every 60s.
   # Feeds: probe_success, probe_duration_seconds
   # Dashboard: Ping Health / Uptime Dashboard
+  # Feeds: probe_success, probe_duration_seconds
+  # Dashboard: Ping Health / Uptime Dashboard
   - job_name: "blackbox_ping"
     scrape_interval: 1m
     scrape_timeout: 45s
@@ -180,6 +197,37 @@ scrape_configs:
         - https://app1.example.com
         - https://app2.example.com
         - https://app3.example.com
+
+
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox:9115
+
+  # ── Blackbox: Slow-Responding Websites ───────────────────────
+  # Scrapes every 2m — uses a longer timeout (90s) for naturally slow sites.
+  - job_name: "blackbox_ping_slow"
+    scrape_interval: 2m
+    scrape_timeout: 90s
+    metrics_path: /probe
+    params:
+      module: [http_slow]
+    static_configs:
+      - targets:
+        - https://teatribe.in/
+        - https://savarproduction.com/
+        - https://sitams.vykoerp.com/
+        - https://wellnest.vykoims.com/
+        - https://seventhday.vykohms.com/
+        - https://vyns.vykocms.com/
+        - https://vins.vykocms.com/auth/signin
+        - https://vahs.vykocms.com/auth/signin
+        - https://vyphy.vykocms.com/auth/signin
+        - https://vphy.vykocms.com/auth/signin
+        - https://test.dalvkotinfotech.com/
 
     relabel_configs:
       - source_labels: [__address__]

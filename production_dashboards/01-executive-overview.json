@@ -270,13 +270,13 @@
           "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null } ] }
         },
         "overrides": [
-          { "matcher": { "id": "byName", "options": "instance" }, "properties": [ { "id": "custom.width", "value": 200 } ] },
-          { "matcher": { "id": "byName", "options": "Value" },    "properties": [ { "id": "custom.width", "value": 120 } ] }
+          { "matcher": { "id": "byName", "options": "Server" }, "properties": [ { "id": "custom.width", "value": 200 } ] },
+          { "matcher": { "id": "byName", "options": "Status" },    "properties": [ { "id": "custom.width", "value": 120 } ] }
         ]
       },
       "gridPos": { "h": 12, "w": 24, "x": 0, "y": 12 },
       "id": 9,
-      "options": { "footer": { "show": false }, "showHeader": true, "sortBy": [ { "desc": true, "displayName": "Value" } ] },
+      "options": { "footer": { "show": false }, "showHeader": true, "sortBy": [ { "desc": true, "displayName": "Status" } ] },
       "title": "Server Status Grid (all targets)",
       "type": "table",
       "targets": [
@@ -290,7 +290,31 @@
         }
       ],
       "transformations": [
-        { "id": "organize", "options": { "excludeByName": { "__name__": true, "job": false }, "renameByName": { "Value": "Status", "instance": "Server" } } }
+        {
+          "id": "convertFieldType",
+          "options": {
+            "conversions": [
+              {
+                "destinationType": "string",
+                "targetField": "instance"
+              }
+            ],
+            "fields": {}
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "__name__": true,
+              "job": false
+            },
+            "renameByName": {
+              "Value": "Status",
+              "instance": "Server"
+            }
+          }
+        }
       ]
     }
   ],

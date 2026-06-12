@@ -45,7 +45,7 @@
         {
           "datasource": { "type": "prometheus", "uid": "fortress-prometheus" },
           "editorMode": "code",
-          "expr": "(last_over_time(probe_ssl_earliest_cert_expiry{job=\"blackbox\"}[15m]) - time()) / 86400",
+          "expr": "(last_over_time(probe_ssl_earliest_cert_expiry{job=\"blackbox_ssl\"}[15m]) - time()) / 86400",
           "instant": true,
           "legendFormat": "{{instance}}",
           "range": false,
@@ -96,7 +96,7 @@
         {
           "datasource": { "type": "prometheus", "uid": "fortress-prometheus" },
           "editorMode": "code",
-          "expr": "last_over_time(probe_ssl_earliest_cert_expiry{job=\"blackbox\"}[15m]) * 1000",
+          "expr": "last_over_time(probe_ssl_earliest_cert_expiry{job=\"blackbox_ssl\"}[15m]) * 1000",
           "format": "table",
           "instant": true,
           "range": false,

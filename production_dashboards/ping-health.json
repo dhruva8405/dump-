@@ -4,59 +4,24 @@
   "timezone": "browser",
   "refresh": "10s",
   "schemaVersion": 38,
-  "templating": {
-    "list": [
-      {
-        "allValue": ".*",
-        "current": {
-          "selected": true,
-          "text": [
-            "All"
-          ],
-          "value": [
-            "$__all"
-          ]
-        },
-        "datasource": {
-          "type": "loki",
-          "uid": "fortress-loki"
-        },
-        "definition": "label_values(host)",
-        "hide": 0,
-        "includeAll": true,
-        "multi": true,
-        "name": "host",
-        "options": [],
-        "query": "label_values(host)",
-        "refresh": 1,
-        "regex": "",
-        "skipUrlSync": false,
-        "sort": 1,
-        "type": "query"
-      }
-    ]
-  },
+  "templating": { "list": [] },
   "panels": [
     {
       "id": 1,
       "type": "stat",
       "title": "Active Critical Alerts",
-      "gridPos": { "h": 6, "w": 24, "x": 0, "y": 0 },
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 0 },
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "fortress-prometheus" },
-          "expr": "count(probe_success{instance=~\"https://.*\"} == 0) or vector(0)",
+          "expr": "count(probe_success{job!=\"blackbox_ssl\"} == 0) or vector(0)",
           "instant": true,
           "refId": "A",
           "legendFormat": ""
         }
       ],
       "options": {
-        "reduceOptions": {
-          "values": false,
-          "calcs": ["lastNotNull"],
-          "fields": ""
-        },
+        "reduceOptions": { "values": false, "calcs": ["lastNotNull"], "fields": "" },
         "orientation": "auto",
         "textMode": "value",
         "colorMode": "background",
@@ -67,12 +32,12 @@
         "defaults": {
           "unit": "none",
           "decimals": 0,
-          "displayName": "Critical Alerts",
+          "displayName": "Sites Down",
           "mappings": [
             {
               "type": "value",
               "options": {
-                "0": { "color": "green", "index": 0, "text": "✅  All Systems OK" }
+                "0": { "color": "green", "index": 0, "text": "✅  All Systems Operational" }
               }
             }
           ],
@@ -89,14 +54,170 @@
       }
     },
     {
-      "id": 2,
-      "type": "state-timeline",
-      "title": "Ping Health Over Time (Blackbox)",
-      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 6 },
+      "id": 4,
+      "type": "table",
+      "title": "🔴 Currently Down — Requires Immediate Attention",
+      "description": "Sites that are currently failing health checks.",
+      "gridPos": { "h": 12, "w": 24, "x": 0, "y": 10 },
+      "datasource": { "type": "prometheus", "uid": "fortress-prometheus" },
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "fortress-prometheus" },
-          "expr": "probe_success{instance=~\"https://.*\"}",
+          "expr": "probe_success{job!=\"blackbox_ssl\"} == 0",
+          "instant": true,
+          "format": "table",
+          "refId": "A"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true,
+              "job": true,
+              "Value": true
+            },
+            "renameByName": {
+              "instance": "Website URL"
+            },
+            "indexByName": {
+              "instance": 0
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "cellOptions": { "type": "color-background" },
+            "filterable": false
+          },
+          "color": { "mode": "fixed", "fixedColor": "dark-red" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "dark-red", "value": null }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Website URL" },
+            "properties": [
+              { "id": "custom.width", "value": 600 },
+              { "id": "links", "value": [{ "title": "Visit", "url": "${__data.fields[\"Website URL\"]}", "targetBlank": true }] }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "md",
+        "footer": { "show": false }
+      }
+    },
+    {
+      "id": 5,
+      "type": "table",
+      "title": "🟢 Currently Up — All Operational",
+      "gridPos": { "h": 14, "w": 24, "x": 0, "y": 22 },
+      "datasource": { "type": "prometheus", "uid": "fortress-prometheus" },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "fortress-prometheus" },
+          "expr": "probe_duration_seconds{job!=\"blackbox_ssl\"} and probe_success{job!=\"blackbox_ssl\"} == 1",
+          "instant": true,
+          "format": "table",
+          "refId": "A"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true,
+              "job": true
+            },
+            "renameByName": {
+              "instance": "Website URL",
+              "Value": "Response Time (s)"
+            },
+            "indexByName": {
+              "instance": 0,
+              "Value": 1
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "fields": {},
+            "sort": [
+              { "field": "Response Time (s)", "desc": true }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "cellOptions": { "type": "color-background" },
+            "filterable": false
+          },
+          "color": { "mode": "fixed", "fixedColor": "dark-green" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "dark-green", "value": null }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Website URL" },
+            "properties": [
+              { "id": "custom.width", "value": 600 },
+              { "id": "color", "value": { "mode": "fixed", "fixedColor": "dark-green" } },
+              { "id": "links", "value": [{ "title": "Visit", "url": "${__data.fields[\"Website URL\"]}", "targetBlank": true }] }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Response Time (s)" },
+            "properties": [
+              { "id": "unit", "value": "s" },
+              { "id": "decimals", "value": 3 },
+              { "id": "color", "value": { "mode": "thresholds" } },
+              { "id": "thresholds", "value": { "mode": "absolute", "steps": [
+                { "color": "dark-green", "value": null },
+                { "color": "yellow", "value": 2 },
+                { "color": "orange", "value": 5 },
+                { "color": "red", "value": 10 }
+              ]}}
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": { "show": true, "reducer": ["count"], "fields": ["Website URL"], "countRows": true }
+      }
+    },
+    {
+      "id": 2,
+      "type": "state-timeline",
+      "title": "Ping Health Over Time (Blackbox)",
+      "gridPos": { "h": 61, "w": 24, "x": 0, "y": 36 },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "fortress-prometheus" },
+          "expr": "probe_success{job!=\"blackbox_ssl\"}",
           "legendFormat": "{{instance}}",
           "refId": "A"
         }
@@ -105,7 +226,7 @@
         "mergeValues": true,
         "showValue": "never",
         "alignValue": "left",
-        "rowHeight": 0.9,
+        "rowHeight": 0.85,
         "legend": { "displayMode": "list", "placement": "bottom" },
         "tooltip": { "mode": "single", "sort": "none" }
       },
@@ -131,41 +252,6 @@
           }
         },
         "overrides": []
-      },
-      "transformations": [
-        {
-          "id": "sortBy",
-          "options": {
-            "fields": {},
-            "sort": [
-              {
-                "field": "Value",
-                "desc": false
-              }
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "id": 3,
-      "type": "logs",
-      "title": "Recent Application Error Logs",
-      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 14 },
-      "targets": [
-        {
-          "datasource": { "type": "loki", "uid": "fortress-loki" },
-          "expr": "{host=~\"$host\", log_type=\"error\"} | label_format level=log_type | line_format \"[{{.log_type}}] {{__line__}}\"",
-          "refId": "A"
-        }
-      ],
-      "options": {
-        "showLabels": false,
-        "showTime": true,
-        "wrapLogMessage": true,
-        "sortOrder": "Descending",
-        "dedupStrategy": "none",
-        "enableLogDetails": true
       }
     }
   ]

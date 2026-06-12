@@ -277,7 +277,7 @@ groups:
       # EndpointDown — website completely unreachable
       # ----------------------------------------------------------
       - alert: EndpointDown
-        expr: probe_success{job="blackbox_ping"} == 0
+        expr: probe_success{job=~"blackbox_ping|blackbox_ping_slow"} == 0
         for: 2m
         labels:
           severity: critical
@@ -295,7 +295,10 @@ groups:
       # SlowResponse — website is up but responding slowly
       # ----------------------------------------------------------
       - alert: SlowResponse
-        expr: probe_duration_seconds{job="blackbox_ping"} > 3
+        expr: >
+          (probe_duration_seconds{job="blackbox_ping"} > 3)
+          or
+          (probe_duration_seconds{job="blackbox_ping_slow"} > 15)
         for: 5m
         labels:
           severity: warning
@@ -305,7 +308,7 @@ groups:
             Slow response from {{ $labels.instance }}
           description: >-
             {{ $labels.instance }} is responding in
-            {{ $value | printf "%.2f" }}s (threshold: 3s).
+            {{ $value | printf "%.2f" }}s.
             This may indicate a performance issue, overloaded server,
             or network congestion.
 

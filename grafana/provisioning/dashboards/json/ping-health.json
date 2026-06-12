@@ -1,0 +1,258 @@
+{
+  "uid": "ping-health-v1",
+  "title": "Ping Health & Active Alerts",
+  "timezone": "browser",
+  "refresh": "10s",
+  "schemaVersion": 38,
+  "templating": { "list": [] },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Active Critical Alerts",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "fortress-prometheus" },
+          "expr": "count(probe_success{job!=\"blackbox_ssl\"} == 0) or vector(0)",
+          "instant": true,
+          "refId": "A",
+          "legendFormat": ""
+        }
+      ],
+      "options": {
+        "reduceOptions": { "values": false, "calcs": ["lastNotNull"], "fields": "" },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "displayName": "Sites Down",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": { "color": "green", "index": 0, "text": "✅  All Systems Operational" }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 1 }
+            ]
+          },
+          "color": { "mode": "thresholds" }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "type": "table",
+      "title": "🔴 Currently Down — Requires Immediate Attention",
+      "description": "Sites that are currently failing health checks.",
+      "gridPos": { "h": 12, "w": 24, "x": 0, "y": 10 },
+      "datasource": { "type": "prometheus", "uid": "fortress-prometheus" },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "fortress-prometheus" },
+          "expr": "probe_success{job!=\"blackbox_ssl\"} == 0",
+          "instant": true,
+          "format": "table",
+          "refId": "A"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true,
+              "job": true,
+              "Value": true
+            },
+            "renameByName": {
+              "instance": "Website URL"
+            },
+            "indexByName": {
+              "instance": 0
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "cellOptions": { "type": "color-background" },
+            "filterable": false
+          },
+          "color": { "mode": "fixed", "fixedColor": "dark-red" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "dark-red", "value": null }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Website URL" },
+            "properties": [
+              { "id": "custom.width", "value": 600 },
+              { "id": "links", "value": [{ "title": "Visit", "url": "${__data.fields[\"Website URL\"]}", "targetBlank": true }] }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "md",
+        "footer": { "show": false }
+      }
+    },
+    {
+      "id": 5,
+      "type": "table",
+      "title": "🟢 Currently Up — All Operational",
+      "gridPos": { "h": 14, "w": 24, "x": 0, "y": 22 },
+      "datasource": { "type": "prometheus", "uid": "fortress-prometheus" },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "fortress-prometheus" },
+          "expr": "probe_duration_seconds{job!=\"blackbox_ssl\"} and probe_success{job!=\"blackbox_ssl\"} == 1",
+          "instant": true,
+          "format": "table",
+          "refId": "A"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true,
+              "job": true
+            },
+            "renameByName": {
+              "instance": "Website URL",
+              "Value": "Response Time (s)"
+            },
+            "indexByName": {
+              "instance": 0,
+              "Value": 1
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "fields": {},
+            "sort": [
+              { "field": "Response Time (s)", "desc": true }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "cellOptions": { "type": "color-background" },
+            "filterable": false
+          },
+          "color": { "mode": "fixed", "fixedColor": "dark-green" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "dark-green", "value": null }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Website URL" },
+            "properties": [
+              { "id": "custom.width", "value": 600 },
+              { "id": "color", "value": { "mode": "fixed", "fixedColor": "dark-green" } },
+              { "id": "links", "value": [{ "title": "Visit", "url": "${__data.fields[\"Website URL\"]}", "targetBlank": true }] }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Response Time (s)" },
+            "properties": [
+              { "id": "unit", "value": "s" },
+              { "id": "decimals", "value": 3 },
+              { "id": "color", "value": { "mode": "thresholds" } },
+              { "id": "thresholds", "value": { "mode": "absolute", "steps": [
+                { "color": "dark-green", "value": null },
+                { "color": "yellow", "value": 2 },
+                { "color": "orange", "value": 5 },
+                { "color": "red", "value": 10 }
+              ]}}
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": { "show": true, "reducer": ["count"], "fields": ["Website URL"], "countRows": true }
+      }
+    },
+    {
+      "id": 2,
+      "type": "state-timeline",
+      "title": "Ping Health Over Time (Blackbox)",
+      "gridPos": { "h": 61, "w": 24, "x": 0, "y": 36 },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "fortress-prometheus" },
+          "expr": "probe_success{job!=\"blackbox_ssl\"}",
+          "legendFormat": "{{instance}}",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "mergeValues": true,
+        "showValue": "never",
+        "alignValue": "left",
+        "rowHeight": 0.85,
+        "legend": { "displayMode": "list", "placement": "bottom" },
+        "tooltip": { "mode": "single", "sort": "none" }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "lineWidth": 0, "fillOpacity": 70 },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": { "color": "red", "index": 1, "text": "DOWN" },
+                "1": { "color": "green", "index": 0, "text": "UP" }
+              }
+            }
+          ],
+          "color": { "mode": "fixed" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "green", "value": 1 }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    }
+  ]
+}

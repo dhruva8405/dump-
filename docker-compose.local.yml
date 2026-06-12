@@ -104,6 +104,8 @@ services:
       - fortress
     ports:
       - "8080:8080"
+    environment:
+      SLACK_WEBHOOK_URL: "${SLACK_WEBHOOK_URL}"
 
   minio:
     image: minio/minio:latest

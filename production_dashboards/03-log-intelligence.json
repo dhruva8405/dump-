@@ -227,6 +227,7 @@
         "options": [],
         "query": "label_values({app_name=~\"$app_name\"}, host)",
         "refresh": 2,
+        "regex": "/^[0-9]+\\./",
         "sort": 1,
         "type": "query"
       },
