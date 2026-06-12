@@ -2,7 +2,7 @@
 
 > **A robust observability and automated remediation platform designed for enterprise environment monitoring. Features automated SSH-based self-healing, custom SMTP alert translation, and an automated multi-node Ansible deployment pipeline.**
 
-![Master Dashboard Preview](assets/dashboard_preview.png)
+
 
 > [!IMPORTANT]
 > **HIPAA & Compliance Notice:** This repository outlines a **HIPAA-ready architecture** utilizing secrets sanitization, local metric containment, and log retention policies. However, achieving full compliance is an organization-wide effort that requires configuring end-to-end transport layer encryption (TLS/HTTPS), establishing access controls/audit trails, secure secrets manager integration (e.g., HashiCorp Vault), and receiving official legal review.
