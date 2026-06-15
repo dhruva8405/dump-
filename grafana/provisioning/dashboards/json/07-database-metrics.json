@@ -881,7 +881,7 @@
             "type": "prometheus",
             "uid": "fortress-prometheus"
           },
-          "expr": "sum(mssql_database_filesize{instance=~\"$instance\"}) * 1024 or vector(0)",
+          "expr": "sum(mssql_database_filesize{instance=~\"$instance\"}) or vector(0)",
           "legendFormat": "Database Size",
           "refId": "A"
         }
@@ -929,22 +929,15 @@
             "type": "loki",
             "uid": "fortress-loki"
           },
-          "expr": "{job=~\"mysql_slow_queries|mssql_slow_queries\", host=~\"$instance\"}",
+          "expr": "{job=~\"app_logs|mysql_slow_queries|mssql_slow_queries\"} |~ \"(?i)mysql|mssql|sqlserver|slow query|slow statement|lock wait|deadlock|database timeout|query latency\"",
           "refId": "A"
-        },
-        {
-          "datasource": {
-            "type": "loki",
-            "uid": "fortress-loki"
-          },
-          "expr": "{app_name=~\".+\", host=~\"$instance\"} |~ \"(?i)mysql|mssql|sqlserver|slow query|slow statement|lock wait|deadlock|database timeout|query latency\"",
-          "refId": "B"
         }
       ],
       "title": "Database Logs — Slow Queries, Conflicts & Timeouts",
       "type": "logs"
     }
   ],
+  "refresh": "30s",
   "schemaVersion": 38,
   "style": "dark",
   "tags": [
@@ -970,12 +963,12 @@
         "includeAll": true,
         "allValue": ".*",
         "label": "Database Instance",
-        "multi": false,
+        "multi": true,
         "name": "instance",
         "options": [],
         "query": "label_values(up{job=~\"mysql|mssql\"}, instance)",
         "refresh": 2,
-        "regex": "/^[0-9]+\\./",
+        "regex": "",
         "sort": 1,
         "type": "query"
       }
@@ -984,5 +977,5 @@
   "timezone": "browser",
   "title": "Database & Cache Metrics Dashboard",
   "uid": "database-cache-metrics",
-  "version": 3
+  "version": 4
 }

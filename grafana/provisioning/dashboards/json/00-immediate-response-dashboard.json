@@ -5,7 +5,7 @@
   "graphTooltip": 0,
   "id": 17,
   "links": [],
-  "liveNow": true,
+  "liveNow": false,
   "panels": [
     {
       "datasource": { "type": "prometheus", "uid": "fortress-prometheus" },
@@ -188,5 +188,5 @@
   "timezone": "browser",
   "title": "00 - IMMEDIATE RESPONSE DASHBOARD",
   "uid": "fortress-ird-master",
-  "version": 1
+  "version": 2
 }

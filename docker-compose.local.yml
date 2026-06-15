@@ -27,14 +27,13 @@ services:
 
   prometheus:
     container_name: local-prometheus
-    # ports: not overridden — base 127.0.0.1:9090 is accessible via Docker Desktop on Windows
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
       - prometheus_local:/prometheus
-      # Config files mounted from the project directory (Windows paths work here)
-      # Use local config (targets WSL2 via host.docker.internal)
-      - ./prometheus/prometheus.local.yml:/etc/prometheus/prometheus.yml:ro
+      # Single prometheus.yml — no separate local config needed.
+      # host.docker.internal is resolved via extra_hosts above.
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./prometheus/rules:/etc/prometheus/rules:ro
 
   grafana:
@@ -54,11 +53,14 @@ services:
       GF_SECURITY_ADMIN_PASSWORD: "YOUR_SECURE_PASSWORD"
       GF_SECURITY_SECRET_KEY: "YOUR_SECRET_KEY"
       GF_SECURITY_COOKIE_SECURE: "false"
-      GF_SERVER_DOMAIN: "localhost"
-      GF_SERVER_ROOT_URL: "http://localhost:3001"
+      GF_SERVER_DOMAIN: "${GF_SERVER_DOMAIN:-localhost}"
+      GF_SERVER_ROOT_URL: "http://${GF_SERVER_DOMAIN:-localhost}:3001"
       GF_ANALYTICS_REPORTING_ENABLED: "false"
       GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      # SMTP is explicitly disabled — override from_address to a valid format
+      # so Grafana 10.4.2 doesn't reject it during startup validation.
       GF_SMTP_ENABLED: "false"
+      GF_SMTP_FROM_ADDRESS: "fortress-alerts@hospital.internal"
     env_file: []
 
   loki:
@@ -172,11 +174,21 @@ services:
 
   mysql-exporter:
     container_name: local-mysql-exporter
+    # On Linux (UAT server), host.docker.internal does not resolve automatically.
+    # This extra_hosts entry maps it to the Docker bridge gateway so it resolves correctly.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "9104:9104"
 
   mssql-exporter:
     container_name: local-mssql-exporter
+    # On Linux (UAT server), host.docker.internal does not resolve automatically.
+    # This extra_hosts entry maps it to the Docker bridge gateway so it resolves correctly.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "4000:4000"
+
+
 

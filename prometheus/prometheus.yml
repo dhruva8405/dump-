@@ -286,6 +286,7 @@ scrape_configs:
           env:  "production"
           site: "hospital"
           role: "database"
-          instance: "local-db"
+          # Use the real DB server IP so it matches the $instance dropdown filter
+          instance: "YOUR_DATABASE_HOST_IP"
 
 
