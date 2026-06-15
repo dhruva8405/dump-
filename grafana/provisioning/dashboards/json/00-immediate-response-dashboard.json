@@ -127,7 +127,7 @@
         },
         "overrides": []
       },
-      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 6 },
+      "gridPos": { "h": 14, "w": 24, "x": 0, "y": 6 },
       "id": 3,
       "options": {
         "colorMode": "background",
@@ -154,7 +154,7 @@
     },
     {
       "datasource": { "type": "loki", "uid": "fortress-loki" },
-      "gridPos": { "h": 14, "w": 24, "x": 0, "y": 14 },
+      "gridPos": { "h": 14, "w": 24, "x": 0, "y": 20 },
       "id": 4,
       "options": {
         "dedupStrategy": "none",
