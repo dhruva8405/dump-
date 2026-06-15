@@ -108,6 +108,8 @@ services:
       - "8080:8080"
     environment:
       SLACK_WEBHOOK_URL: "${SLACK_WEBHOOK_URL}"
+      SLACK_TOKEN: "${SLACK_TOKEN}"
+      SLACK_CHANNEL: "${SLACK_CHANNEL}"
 
   minio:
     image: minio/minio:latest

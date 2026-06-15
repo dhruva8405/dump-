@@ -16,6 +16,10 @@ const app = express();
 app.use(express.json());
 
 const SLACK_WEBHOOK_URL = process.env.SLACK_WEBHOOK_URL || '';
+const SLACK_TOKEN = process.env.SLACK_TOKEN || '';
+const SLACK_CHANNEL = process.env.SLACK_CHANNEL || '';
+
+const HAS_SLACK = !!SLACK_WEBHOOK_URL || (!!SLACK_TOKEN && !!SLACK_CHANNEL);
 
 // ── SMTP configuration — all values from environment variables ──
 const SMTP_HOST     = process.env.SMTP_HOST     || 'smtp.hospital.internal';
@@ -29,10 +33,10 @@ const EMAIL_CC      = process.env.EMAIL_CC      || '';
 
 let transporter = null;
 
-if (SLACK_WEBHOOK_URL) {
-    console.log('[Relay] ✅ SLACK_WEBHOOK_URL is configured. Running in Slack notification mode.');
+if (HAS_SLACK) {
+    console.log('[Relay] ✅ Slack notifications are configured.');
 } else {
-    console.log('[Relay] ℹ️ SLACK_WEBHOOK_URL is not configured. Falling back to SMTP Email mode.');
+    console.log('[Relay] ℹ️ Slack notifications are not configured. Falling back to SMTP Email mode.');
     // ── Create reusable Nodemailer transporter once at startup ──────
     transporter = nodemailer.createTransport({
         host:   SMTP_HOST,
@@ -242,6 +246,51 @@ function sendSlackMessage(webhookUrl, payload) {
     });
 }
 
+// ── Send HTTP POST to Slack API via bot token ──────────────────
+function sendSlackMessageViaToken(token, payload) {
+    return new Promise((resolve, reject) => {
+        const data = JSON.stringify(payload);
+        const options = {
+            hostname: 'slack.com',
+            path: '/api/chat.postMessage',
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json; charset=utf-8',
+                'Authorization': `Bearer ${token}`,
+                'Content-Length': Buffer.byteLength(data)
+            }
+        };
+
+        const req = https.request(options, (res) => {
+            let responseBody = '';
+            res.on('data', (chunk) => { responseBody += chunk; });
+            res.on('end', () => {
+                if (res.statusCode >= 200 && res.statusCode < 300) {
+                    try {
+                        const parsed = JSON.parse(responseBody);
+                        if (parsed.ok) {
+                            resolve(parsed);
+                        } else {
+                            reject(new Error(`Slack API error: ${parsed.error}`));
+                        }
+                    } catch (e) {
+                        reject(new Error(`Failed to parse Slack API response: ${responseBody}`));
+                    }
+                } else {
+                    reject(new Error(`Slack API returned status code ${res.statusCode}: ${responseBody}`));
+                }
+            });
+        });
+
+        req.on('error', (err) => {
+            reject(err);
+        });
+
+        req.write(data);
+        req.end();
+    });
+}
+
 // ── Webhook endpoint ───────────────────────────────────────────
 app.post('/webhook', async (req, res) => {
     try {
@@ -250,10 +299,15 @@ app.post('/webhook', async (req, res) => {
             return res.status(200).send('No alerts received.');
         }
 
-        if (SLACK_WEBHOOK_URL) {
+        if (HAS_SLACK) {
             console.log(`[Relay] Sending Slack notification for ${alerts.length} alert(s)...`);
             const payload = buildSlackPayload(alerts);
-            await sendSlackMessage(SLACK_WEBHOOK_URL, payload);
+            if (SLACK_TOKEN && SLACK_CHANNEL) {
+                payload.channel = SLACK_CHANNEL;
+                await sendSlackMessageViaToken(SLACK_TOKEN, payload);
+            } else {
+                await sendSlackMessage(SLACK_WEBHOOK_URL, payload);
+            }
             console.log('[Relay] ✅ Slack notification sent successfully.');
             res.status(200).send('Slack notification sent successfully.');
         } else {
