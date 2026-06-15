@@ -61,6 +61,11 @@ scrape_configs:
         labels:
           instance_name: "Management Server"
           role: "management"
+      - targets:
+          - "192.0.2.1:9100"
+        labels:
+          instance_name: "Mock Testing Server"
+          role: "test"
     relabel_configs:
       # Preserve the original __address__ as 'instance'
       - source_labels: [__address__]
