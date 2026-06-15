@@ -11,7 +11,7 @@
       "datasource": { "type": "prometheus", "uid": "fortress-prometheus" },
       "fieldConfig": {
         "defaults": {
-          "color": { "mode": "background" },
+          "color": { "mode": "thresholds" },
           "mappings": [
             {
               "options": {
@@ -59,7 +59,7 @@
       "datasource": { "type": "prometheus", "uid": "fortress-prometheus" },
       "fieldConfig": {
         "defaults": {
-          "color": { "mode": "background" },
+          "color": { "mode": "thresholds" },
           "mappings": [
             {
               "options": {
@@ -93,7 +93,7 @@
         {
           "datasource": { "type": "prometheus", "uid": "fortress-prometheus" },
           "editorMode": "code",
-          "expr": "count(probe_success{job=~\"blackbox_ping|blackbox_ping_slow\"} == 0) or vector(0)",
+          "expr": "count(min by(domain) (label_replace(probe_success{job=~\"blackbox_ping|blackbox_ping_slow\"}, \"domain\", \"$1\", \"instance\", \"https?://([^/:]+).*\")) == 0) or vector(0)",
           "instant": true,
           "legendFormat": "",
           "range": false,
@@ -107,7 +107,7 @@
       "datasource": { "type": "prometheus", "uid": "fortress-prometheus" },
       "fieldConfig": {
         "defaults": {
-          "color": { "mode": "background" },
+          "color": { "mode": "thresholds" },
           "mappings": [
             {
               "options": {
@@ -142,9 +142,9 @@
         {
           "datasource": { "type": "prometheus", "uid": "fortress-prometheus" },
           "editorMode": "code",
-          "expr": "probe_success{job=~\"blackbox_ping|blackbox_ping_slow\"}",
+          "expr": "min by(domain) (label_replace(probe_success{job=~\"blackbox_ping|blackbox_ping_slow\"}, \"domain\", \"$1\", \"instance\", \"https?://([^/:]+).*\"))",
           "instant": true,
-          "legendFormat": "{{instance}}",
+          "legendFormat": "{{domain}}",
           "range": false,
           "refId": "A"
         }
