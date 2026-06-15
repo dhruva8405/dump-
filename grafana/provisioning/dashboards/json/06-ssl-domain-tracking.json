@@ -24,7 +24,7 @@
               { "color": "green", "value": 60 }
             ]
           },
-          "unit": "none"
+          "unit": "d"
         },
         "overrides": []
       },
@@ -52,7 +52,17 @@
           "refId": "A"
         }
       ],
-      "title": "SSL Certificate Expiration (Days Remaining)",
+      "title": "SSL Certificate Expiration — Soonest Expiring First",
+      "transformations": [
+        {
+          "id": "sortBy",
+          "options": {
+            "fields": [
+              { "desc": false, "displayName": "Value" }
+            ]
+          }
+        }
+      ],
       "type": "bargauge"
     },
     {
@@ -60,7 +70,7 @@
       "fieldConfig": {
         "defaults": {
           "color": { "mode": "thresholds" },
-          "custom": { "align": "auto", "cellOptions": { "type": "auto" }, "inspect": false },
+          "custom": { "align": "auto", "cellOptions": { "type": "color-background" }, "inspect": false },
           "mappings": [],
           "thresholds": {
             "mode": "absolute",
@@ -71,65 +81,91 @@
               { "color": "green", "value": 60 }
             ]
           },
-          "unit": "none"
+          "unit": "d"
         },
         "overrides": [
           {
-            "matcher": { "id": "byName", "options": "Expiration Date" },
+            "matcher": { "id": "byName", "options": "Expiry Date" },
             "properties": [
-              { "id": "unit", "value": "time:DD/MM/YY" },
-              { "id": "custom.align", "value": "left" }
+              { "id": "unit", "value": "dateTimeAsLocal" },
+              { "id": "custom.align", "value": "left" },
+              { "id": "custom.cellOptions", "value": { "type": "auto" } }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Website" },
+            "properties": [
+              { "id": "custom.width", "value": 280 },
+              { "id": "custom.cellOptions", "value": { "type": "auto" } }
             ]
           }
         ]
       },
-      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 10 },
+      "gridPos": { "h": 14, "w": 24, "x": 0, "y": 10 },
       "id": 2,
       "options": {
         "cellHeight": "sm",
         "footer": { "countRows": false, "fields": "", "reducer": ["sum"], "show": false },
         "showHeader": true,
-        "sortBy": [ { "desc": false, "displayName": "Days Remaining" } ]
+        "sortBy": [ { "desc": false, "displayName": "Days Left" } ]
       },
       "pluginVersion": "10.4.2",
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "fortress-prometheus" },
           "editorMode": "code",
+          "expr": "(last_over_time(probe_ssl_earliest_cert_expiry{job=\"blackbox_ssl\"}[15m]) - time()) / 86400",
+          "format": "table",
+          "instant": true,
+          "legendFormat": "",
+          "range": false,
+          "refId": "A"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "fortress-prometheus" },
+          "editorMode": "code",
           "expr": "last_over_time(probe_ssl_earliest_cert_expiry{job=\"blackbox_ssl\"}[15m]) * 1000",
           "format": "table",
           "instant": true,
+          "legendFormat": "",
           "range": false,
-          "refId": "A"
+          "refId": "B"
         }
       ],
       "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
         {
           "id": "organize",
           "options": {
             "excludeByName": {
               "Time": true,
+              "Time 1": true,
+              "Time 2": true,
               "job": true
             },
             "renameByName": {
-              "instance": "Website Name",
-              "Value": "Expiration Date"
+              "instance": "Website",
+              "Value #A": "Days Left",
+              "Value #B": "Expiry Date"
             }
           }
         }
       ],
-      "title": "SSL Expiration Details",
+      "title": "SSL Expiration Details — Sorted by Soonest Expiring",
       "type": "table"
     }
   ],
-  "refresh": "1m",
+  "refresh": "5m",
   "schemaVersion": 39,
   "tags": ["fortress", "ssl", "security"],
   "templating": { "list": [] },
-  "time": { "from": "now-1h", "to": "now" },
+  "time": { "from": "now-6h", "to": "now" },
   "timepicker": {},
   "timezone": "browser",
   "title": "SSL & Domain Expiration Tracker",
   "uid": "fortress-ssl-tracker",
-  "version": 1
+  "version": 2
 }

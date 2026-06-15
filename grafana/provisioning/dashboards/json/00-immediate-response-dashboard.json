@@ -163,7 +163,7 @@
         "showCommonLabels": false,
         "showLabels": false,
         "showTime": true,
-        "sortOrder": "Ascending",
+        "sortOrder": "Descending",
         "wrapLogMessage": true
       },
       "targets": [
@@ -171,6 +171,7 @@
           "datasource": { "type": "loki", "uid": "fortress-loki" },
           "editorMode": "code",
           "expr": "{job=\"app_logs\"} |~ \"(?i)(error|fatal|exception)\"",
+          "maxLines": 500,
           "queryType": "range",
           "refId": "A"
         }
@@ -183,10 +184,10 @@
   "schemaVersion": 39,
   "tags": ["fortress", "noc", "critical"],
   "templating": { "list": [] },
-  "time": { "from": "now-15m", "to": "now" },
+  "time": { "from": "now-6h", "to": "now" },
   "timepicker": {},
   "timezone": "browser",
   "title": "00 - IMMEDIATE RESPONSE DASHBOARD",
   "uid": "fortress-ird-master",
-  "version": 2
+  "version": 3
 }
