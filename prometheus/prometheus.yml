@@ -54,12 +54,12 @@ scrape_configs:
       - targets:
           - "YOUR_DATABASE_HOST_IP:9100"
         labels:
-          instance_name: "YOUR_DATABASE_HOST_IP"
+          instance_name: "Database Server"
           role: "database"
       - targets:
           - "YOUR_BRAIN_SERVER_IP:9100"
         labels:
-          instance_name: "YOUR_BRAIN_SERVER_IP"
+          instance_name: "Management Server"
           role: "management"
     relabel_configs:
       # Preserve the original __address__ as 'instance'
@@ -274,6 +274,7 @@ scrape_configs:
           site: "hospital"
           role: "database"
           instance: "YOUR_DATABASE_HOST_IP"
+          instance_name: "Hospital Production Database"
 
   # ------------------------------------------------------------
   # mssql_exporter — MS SQL Database Metrics
@@ -288,5 +289,6 @@ scrape_configs:
           role: "database"
           # Use the real DB server IP so it matches the $instance dropdown filter
           instance: "YOUR_DATABASE_HOST_IP"
+          instance_name: "Hospital ERP Database"
 
 

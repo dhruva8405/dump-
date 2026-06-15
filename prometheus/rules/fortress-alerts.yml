@@ -35,9 +35,9 @@ groups:
           group:    node_health
         annotations:
           summary: >-
-            Server {{ $labels.instance }} is DOWN
+            Server {{ $labels.instance_name }} ({{ $labels.instance }}) is DOWN
           description: >-
-            node_exporter on {{ $labels.instance }} has not responded to
+            node_exporter on {{ $labels.instance_name }} ({{ $labels.instance }}) has not responded to
             Prometheus scrapes for more than 1 minute. The host may be
             powered off, unreachable on the network, or the node_exporter
             service may have crashed. Immediate investigation required.
@@ -400,4 +400,44 @@ groups:
             All browsers are blocking access to this site. Certificate
             renewal must happen within the next 10 minutes to restore
             patient-facing services.
+
+  # ============================================================
+  # GROUP: database_health
+  # Database connection availability monitoring
+  # ============================================================
+  - name: database_health
+    interval: 15s
+    rules:
+
+      # ----------------------------------------------------------
+      # MySQLDown — MySQL Database unreachable/disconnected
+      # ----------------------------------------------------------
+      - alert: MySQLDown
+        expr: mysql_up == 0
+        for: 1m
+        labels:
+          severity: critical
+          group:    database_health
+        annotations:
+          summary: >-
+            Database Connection Lost: {{ $labels.instance_name }} ({{ $labels.instance }}) is DOWN
+          description: >-
+            The MySQL exporter has lost connection to database {{ $labels.instance_name }} at {{ $labels.instance }}.
+            Applications dependent on this database will fail to serve traffic. Immediate DBA intervention required.
+
+      # ----------------------------------------------------------
+      # MSSQLDown — MS SQL Database unreachable/disconnected
+      # ----------------------------------------------------------
+      - alert: MSSQLDown
+        expr: mssql_up == 0
+        for: 1m
+        labels:
+          severity: critical
+          group:    database_health
+        annotations:
+          summary: >-
+            Database Connection Lost: {{ $labels.instance_name }} ({{ $labels.instance }}) is DOWN
+          description: >-
+            The MS SQL exporter has lost connection to database {{ $labels.instance_name }} at {{ $labels.instance }}.
+            Applications dependent on this database will fail to serve traffic. Immediate DBA intervention required.
 
