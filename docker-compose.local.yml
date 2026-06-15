@@ -110,6 +110,8 @@ services:
       SLACK_WEBHOOK_URL: "${SLACK_WEBHOOK_URL}"
       SLACK_TOKEN: "${SLACK_TOKEN}"
       SLACK_CHANNEL: "${SLACK_CHANNEL}"
+    volumes:
+      - ./msg91-relay/relay.js:/usr/src/app/relay.js:ro
 
   minio:
     image: minio/minio:latest
