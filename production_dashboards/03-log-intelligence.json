@@ -25,12 +25,12 @@
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
       "id": 1,
       "options": { "legend": { "calcs": ["sum"], "displayMode": "table", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
-      "title": "Log Volume by Level — $app_name ($instance)",
+      "title": "Log Volume by Level — $app_name [$env] ($instance)",
       "type": "timeseries",
       "targets": [
         {
           "datasource": { "type": "loki", "uid": "fortress-loki" },
-          "expr": "sum by(log_type) (count_over_time({host=~\"$instance\", app_name=~\"$app_name\"}[1m]))",
+          "expr": "sum by(log_type) (count_over_time({host=~\"$instance\", app_name=~\"$app_name\", env=~\"$env\"}[1m]))",
           "legendFormat": "{{log_type}}",
           "refId": "A"
         }
@@ -55,12 +55,12 @@
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
       "id": 2,
       "options": { "legend": { "calcs": ["mean","max","last"], "displayMode": "table", "placement": "bottom" } },
-      "title": "Error Rate (errors/sec) — $app_name ($instance)",
+      "title": "Error Rate (errors/sec) — $app_name [$env] ($instance)",
       "type": "timeseries",
       "targets": [
         {
           "datasource": { "type": "loki", "uid": "fortress-loki" },
-          "expr": "sum(rate({host=~\"$instance\", app_name=~\"$app_name\", log_type=\"error\"} [5m]))",
+          "expr": "sum(rate({host=~\"$instance\", app_name=~\"$app_name\", env=~\"$env\", log_type=\"error\"} [5m]))",
           "legendFormat": "errors/s",
           "refId": "A"
         }
@@ -79,12 +79,12 @@
         "dedupStrategy": "none",
         "enableLogDetails": true
       },
-      "title": "Recent Error Logs — $app_name ($instance)",
+      "title": "Recent Error Logs — $app_name [$env] ($instance)",
       "type": "logs",
       "targets": [
         {
           "datasource": { "type": "loki", "uid": "fortress-loki" },
-          "expr": "{host=~\"$instance\", app_name=~\"$app_name\", log_type=\"error\"} | label_format level=log_type | line_format \"[{{.log_type}}] {{__line__}}\"",
+          "expr": "{host=~\"$instance\", app_name=~\"$app_name\", env=~\"$env\", log_type=\"error\"} | label_format level=log_type | line_format \"[{{.log_type}}] {{__line__}}\"",
           "legendFormat": "",
           "refId": "A"
         }
@@ -109,12 +109,12 @@
       "gridPos": { "h": 4, "w": 6, "x": 12, "y": 8 },
       "id": 4,
       "options": { "colorMode": "background", "graphMode": "area", "reduceOptions": { "calcs": ["sum"] } },
-      "title": "Failed Login Events (1h) — $app_name ($instance)",
+      "title": "Failed Login Events (1h) — $app_name [$env] ($instance)",
       "type": "stat",
       "targets": [
         {
           "datasource": { "type": "loki", "uid": "fortress-loki" },
-          "expr": "count_over_time({host=~\"$instance\", app_name=~\"$app_name\"} |= \"Failed login\" [1h])",
+          "expr": "count_over_time({host=~\"$instance\", app_name=~\"$app_name\", env=~\"$env\"} |= \"Failed login\" [1h])",
           "legendFormat": "Failed logins",
           "refId": "A"
         }
@@ -139,12 +139,12 @@
       "gridPos": { "h": 4, "w": 6, "x": 18, "y": 8 },
       "id": 5,
       "options": { "colorMode": "background", "graphMode": "area", "reduceOptions": { "calcs": ["sum"] } },
-      "title": "DB Timeout Events (1h) — $app_name ($instance)",
+      "title": "DB Timeout Events (1h) — $app_name [$env] ($instance)",
       "type": "stat",
       "targets": [
         {
           "datasource": { "type": "loki", "uid": "fortress-loki" },
-          "expr": "count_over_time({host=~\"$instance\", app_name=~\"$app_name\"} |= \"DB Timeout\" [1h])",
+          "expr": "count_over_time({host=~\"$instance\", app_name=~\"$app_name\", env=~\"$env\"} |= \"DB Timeout\" [1h])",
           "legendFormat": "DB Timeouts",
           "refId": "A"
         }
@@ -161,7 +161,7 @@
       "targets": [
         {
           "datasource": { "type": "loki", "uid": "fortress-loki" },
-          "expr": "count_over_time({host=~\"$instance\", app_name=~\"$app_name\"} |= \"REDACTED\" [1h])",
+          "expr": "count_over_time({host=~\"$instance\", app_name=~\"$app_name\", env=~\"$env\"} |= \"REDACTED\" [1h])",
           "legendFormat": "Redacted entries",
           "refId": "A"
         }
@@ -181,12 +181,12 @@
         "sortOrder": "Ascending",
         "wrapLogMessage": true
       },
-      "title": "Live Log Stream — $app_name ($instance) (stream: $log_type)",
+      "title": "Live Log Stream — $app_name [$env] ($instance) (stream: $log_type)",
       "type": "logs",
       "targets": [
         {
           "datasource": { "type": "loki", "uid": "fortress-loki" },
-          "expr": "{host=~\"$instance\", app_name=~\"$app_name\", log_type=~\"$log_type\"} | label_format level=log_type | line_format \"[{{.log_type}}] {{__line__}}\"",
+          "expr": "{host=~\"$instance\", app_name=~\"$app_name\", env=~\"$env\", log_type=~\"$log_type\"} | label_format level=log_type | line_format \"[{{.log_type}}] {{__line__}}\"",
           "legendFormat": "",
           "refId": "A"
         }
@@ -201,7 +201,7 @@
       {
         "current": {},
         "datasource": { "type": "loki", "uid": "fortress-loki" },
-        "definition": "label_values(app_name)",
+        "definition": "label_values({job=\"app_logs\"}, app_name)",
         "hide": 0,
         "includeAll": true,
         "allValue": ".+",
@@ -209,7 +209,7 @@
         "multi": false,
         "name": "app_name",
         "options": [],
-        "query": "label_values(app_name)",
+        "query": "label_values({job=\"app_logs\"}, app_name)",
         "refresh": 2,
         "sort": 1,
         "type": "query"
@@ -217,17 +217,34 @@
       {
         "current": {},
         "datasource": { "type": "loki", "uid": "fortress-loki" },
-        "definition": "label_values({app_name=~\"$app_name\"}, host)",
+        "definition": "label_values({job=\"app_logs\", app_name=~\"$app_name\"}, env)",
+        "hide": 0,
+        "includeAll": true,
+        "allValue": ".+",
+        "label": "Environment",
+        "multi": true,
+        "name": "env",
+        "options": [],
+        "query": "label_values({job=\"app_logs\", app_name=~\"$app_name\"}, env)",
+        "refresh": 2,
+        "regex": "^(qa|QA|uat|UAT|staging|demo|prod)$",
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "current": {},
+        "datasource": { "type": "loki", "uid": "fortress-loki" },
+        "definition": "label_values(host)",
         "hide": 0,
         "includeAll": true,
         "allValue": ".+",
         "label": "Host",
-        "multi": false,
+        "multi": true,
         "name": "instance",
         "options": [],
-        "query": "label_values({app_name=~\"$app_name\"}, host)",
+        "query": "label_values(host)",
         "refresh": 2,
-        "regex": "/^[0-9]+\\./",
+        "regex": "",
         "sort": 1,
         "type": "query"
       },

@@ -56,16 +56,22 @@ scrape_configs:
         labels:
           instance_name: "Database Server"
           role: "database"
+          env: "production"
+          site: "hospital"
       - targets:
           - "YOUR_BRAIN_SERVER_IP:9100"
         labels:
           instance_name: "Management Server"
           role: "management"
+          env: "production"
+          site: "hospital"
       - targets:
-          - "192.0.2.1:9100"
+          - "10.10.10.99:9100"
         labels:
-          instance_name: "Mock Testing Server"
-          role: "test"
+          instance_name: "Billing Portal"
+          role: "billing"
+          env: "uat"        # Will NOT be overwritten by "production"
+          site: "clinic"     # Will NOT be overwritten by "hospital"
     relabel_configs:
       # Preserve the original __address__ as 'instance'
       - source_labels: [__address__]
@@ -75,19 +81,20 @@ scrape_configs:
         regex: ";([^:]+)(:\\d+)?"
         target_label: instance_name
         replacement: "${1}"
-      # If instance_name is set, use it to override instance
-      - source_labels: [instance_name]
-        regex: "(.+)"
-        target_label: instance
       # Fallback: if role is empty/missing, set to "app"
       - source_labels: [role]
         regex: "^$"
         target_label: role
         replacement: "app"
-      # Attach fleet-wide labels (supplement external_labels per-target)
-      - target_label: env
+      # Fallback: if env is empty/missing, set to "production"
+      - source_labels: [env]
+        regex: "^$"
+        target_label: env
         replacement: "production"
-      - target_label: site
+      # Fallback: if site is empty/missing, set to "hospital"
+      - source_labels: [site]
+        regex: "^$"
+        target_label: site
         replacement: "hospital"
 
   # ------------------------------------------------------------
@@ -106,9 +113,15 @@ scrape_configs:
     relabel_configs:
       - source_labels: [__address__]
         target_label: instance
-      - target_label: env
+      # Fallback: if env is empty/missing, set to "production"
+      - source_labels: [env]
+        regex: "^$"
+        target_label: env
         replacement: "production"
-      - target_label: site
+      # Fallback: if site is empty/missing, set to "hospital"
+      - source_labels: [site]
+        regex: "^$"
+        target_label: site
         replacement: "hospital"
 
   # ------------------------------------------------------------
@@ -128,9 +141,15 @@ scrape_configs:
     relabel_configs:
       - source_labels: [__address__]
         target_label: instance
-      - target_label: env
+      # Fallback: if env is empty/missing, set to "production"
+      - source_labels: [env]
+        regex: "^$"
+        target_label: env
         replacement: "production"
-      - target_label: site
+      # Fallback: if site is empty/missing, set to "hospital"
+      - source_labels: [site]
+        regex: "^$"
+        target_label: site
         replacement: "hospital"
 
   # ------------------------------------------------------------
@@ -271,7 +290,8 @@ scrape_configs:
   # mysql_exporter — MySQL Database Metrics
   # ------------------------------------------------------------
   - job_name: "mysql"
-    scrape_interval: 15s
+    scrape_interval: 30s
+    scrape_timeout:  15s
     static_configs:
       - targets: ["mysql-exporter:9104"]
         labels:

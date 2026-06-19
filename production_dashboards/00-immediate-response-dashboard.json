@@ -12,96 +12,167 @@
       "fieldConfig": {
         "defaults": {
           "color": { "mode": "thresholds" },
-          "mappings": [
-            {
-              "options": {
-                "0": { "color": "green", "index": 0, "text": "✅ 0 ALERTS FIRING" }
-              },
-              "type": "value"
-            }
-          ],
+          "custom": {
+            "align": "auto",
+            "cellOptions": { "type": "color-text" },
+            "filterable": false,
+            "inspect": false
+          },
           "thresholds": {
             "mode": "absolute",
             "steps": [
-              { "color": "green", "value": null },
-              { "color": "red", "value": 1 }
+              { "color": "red", "value": null }
             ]
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Alert" },
+            "properties": [{ "id": "custom.width", "value": 220 }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Severity" },
+            "properties": [
+              { "id": "custom.width", "value": 90 },
+              {
+                "id": "custom.cellOptions",
+                "value": { "type": "color-background" }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  { "options": { "critical": { "color": "red", "index": 0 } }, "type": "value" },
+                  { "options": { "warning": { "color": "orange", "index": 1 } }, "type": "value" },
+                  { "options": { "fatal": { "color": "dark-red", "index": 2 } }, "type": "value" }
+                ]
+              }
+            ]
+          }
+        ]
       },
       "gridPos": { "h": 6, "w": 12, "x": 0, "y": 0 },
       "id": 1,
       "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
-        "textMode": "auto"
+        "showHeader": true,
+        "footer": { "show": false },
+        "sortBy": [{ "desc": false, "displayName": "Severity" }]
       },
       "pluginVersion": "10.4.2",
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "fortress-prometheus" },
           "editorMode": "code",
-          "expr": "sum(ALERTS{severity=\"critical\", alertstate=\"firing\"}) or vector(0)",
+          "expr": "ALERTS{alertstate=\"firing\"}",
+          "format": "table",
           "instant": true,
-          "legendFormat": "",
-          "range": false,
+          "legendFormat": "__auto",
           "refId": "A"
         }
       ],
-      "title": "SYSTEM ALERT RADAR",
-      "type": "stat"
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "__name__": true,
+              "Time": true,
+              "Value": true,
+              "alertstate": true,
+              "env": true,
+              "site": true,
+              "job": true,
+              "group": true,
+              "role": true
+            },
+            "renameByName": {
+              "alertname": "Alert",
+              "severity": "Severity",
+              "instance": "Affected",
+              "instance_name": "Server Name"
+            }
+          }
+        }
+      ],
+      "title": "🚨 SYSTEM ALERT RADAR — Firing Alerts",
+      "description": "Lists every Prometheus alert currently in FIRING state. Empty table = all clear.",
+      "type": "table"
     },
     {
       "datasource": { "type": "prometheus", "uid": "fortress-prometheus" },
       "fieldConfig": {
         "defaults": {
           "color": { "mode": "thresholds" },
-          "mappings": [
-            {
-              "options": {
-                "0": { "color": "green", "index": 0, "text": "✅ 0 SITES DOWN" }
-              },
-              "type": "value"
-            }
-          ],
+          "custom": {
+            "align": "auto",
+            "cellOptions": { "type": "color-text" },
+            "filterable": false
+          },
           "thresholds": {
             "mode": "absolute",
             "steps": [
-              { "color": "green", "value": null },
-              { "color": "red", "value": 1 }
+              { "color": "red", "value": null }
             ]
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Domain" },
+            "properties": [{ "id": "custom.width", "value": 300 }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Status" },
+            "properties": [
+              { "id": "custom.width", "value": 100 },
+              {
+                "id": "custom.cellOptions",
+                "value": { "type": "color-background" }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  { "options": { "0": { "color": "red", "index": 0, "text": "DOWN" } }, "type": "value" }
+                ]
+              }
+            ]
+          }
+        ]
       },
       "gridPos": { "h": 6, "w": 12, "x": 12, "y": 0 },
       "id": 2,
       "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
-        "textMode": "auto"
+        "showHeader": true,
+        "footer": { "show": false },
+        "sortBy": [{ "desc": false, "displayName": "Domain" }]
       },
       "pluginVersion": "10.4.2",
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "fortress-prometheus" },
           "editorMode": "code",
-          "expr": "count(min by(domain) (label_replace(probe_success{job=~\"blackbox_ping|blackbox_ping_slow\"}, \"domain\", \"$1\", \"instance\", \"https?://([^/:]+).*\")) == 0) or vector(0)",
+          "expr": "min by(domain) (label_replace(probe_success{job=~\"blackbox_ping|blackbox_ping_slow\"}, \"domain\", \"$1\", \"instance\", \"https?://([^/:]+).*\")) == 0",
+          "format": "table",
           "instant": true,
-          "legendFormat": "",
-          "range": false,
+          "legendFormat": "__auto",
           "refId": "A"
         }
       ],
-      "title": "GLOBAL OUTAGE TRACKER",
-      "type": "stat"
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "domain": "Domain",
+              "Value": "Status"
+            }
+          }
+        }
+      ],
+      "title": "🌐 GLOBAL OUTAGE TRACKER — Sites Currently Down",
+      "description": "Lists every domain where ALL probe endpoints are failing. Empty table = all sites reachable.",
+      "type": "table"
     },
     {
       "datasource": { "type": "prometheus", "uid": "fortress-prometheus" },

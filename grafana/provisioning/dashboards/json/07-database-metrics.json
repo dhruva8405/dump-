@@ -429,12 +429,12 @@
             "type": "prometheus",
             "uid": "fortress-prometheus"
           },
-          "expr": "sum(mysql_info_schema_table_size{instance=~\"$instance\",component=\"data_length\"}) + sum(mysql_info_schema_table_size{instance=~\"$instance\",component=\"index_length\"}) or vector(0)",
-          "legendFormat": "Data Size",
+          "expr": "node_filesystem_size_bytes{instance=\"10.10.10.28:9100\",mountpoint=\"/\"} - node_filesystem_avail_bytes{instance=\"10.10.10.28:9100\",mountpoint=\"/\"}",
+          "legendFormat": "Disk Used",
           "refId": "A"
         }
       ],
-      "title": "MySQL Database Size",
+      "title": "DB Server Disk Used",
       "type": "stat"
     },
     {
